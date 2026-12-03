@@ -1,6 +1,9 @@
 package com.trajectory.app.ui;
 
+import com.trajectory.app.model.User;
+
 import javafx.application.Application;
+import javafx.scene.control.Alert;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -11,14 +14,19 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+
 public class TrajectoryUI extends Application {
 
     private BorderPane root;
+
+    // Opening Budget page for the chosen profile during the current session
+    private final BudgetWorkspace budgetWorkspace = new BudgetWorkspace();
 
     private Button dashboardButton;
     private Button budgetButton;
     private Button debtButton;
     private Button investmentsButton;
+    private InvestmentView investmentView;
 
     private static final String DARK = "#252932";
     private static final String PINK = "#AE5276";
@@ -172,24 +180,15 @@ public class TrajectoryUI extends Application {
         root.setCenter(content);
     }
 
+    /**
+     * Opens Budget with the selected profile's saved budgets.
+     */
     private void showBudget() {
-
-        selectButton(budgetButton);
-
-        Label title = new Label("Budget Manager");
-        title.setStyle(
-                "-fx-font-size: 26px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-        Label message = new Label(
-                "Budget management features will appear here."
-        );
-
-        VBox content = new VBox(15, title, message);
-        content.setPadding(new Insets(25));
-
-        root.setCenter(content);
+        BudgetPage page = budgetWorkspace.open();
+        if (page != null) {
+            selectButton(budgetButton);
+            root.setCenter(page);
+        }
     }
 
     private void showDebt() {
@@ -203,24 +202,27 @@ public class TrajectoryUI extends Application {
         root.setCenter(debtView);
     }
 
+    /**
+     * Opens Investments for the profile used by the desktop app.
+     */
     private void showInvestments() {
+        try {
+            if (investmentView == null) {
+                User user = budgetWorkspace.getOrChooseProfile();
+                if (user == null) {
+                    return;
+                }
+                investmentView = new InvestmentView(user.getDatabaseID(), this::showDashboard);
+            }
 
-        selectButton(investmentsButton);
-
-        Label title = new Label("Investments");
-        title.setStyle(
-                "-fx-font-size: 26px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-        Label message = new Label(
-                "Investment management features will appear here."
-        );
-
-        VBox content = new VBox(15, title, message);
-        content.setPadding(new Insets(25));
-
-        root.setCenter(content);
+            selectButton(investmentsButton);
+            root.setCenter(investmentView);
+        } catch (RuntimeException exception) {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setHeaderText("Could not open Investments");
+            alert.setContentText("Check that Trajectory can access its local database and try again.");
+            alert.showAndWait();
+        }
     }
 
     public static void main(String[] args) {

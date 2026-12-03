@@ -129,93 +129,44 @@ public class BudgetRepository {
     }
 
     /**
-     * Saves one BudgetEntry.
+     * Saves one budget entry, including the description entered by the user.
+     *
+     * @param connection the open database connection
+     * @param budgetID the identifier of the budget that owns the entry
+     * @param entry the entry to save
+     * @throws SQLException if SQLite cannot save the entry
      */
     private void saveEntry(
             Connection connection,
             int budgetID,
             BudgetEntry entry
     ) throws SQLException {
-
         String sql = """
-                INSERT INTO budget_entries (
-                    budget_id,
-                    custom_description,
-                    category,
-                    amount
-                )
-                VALUES (?, ?, ?, ?)
-                """;
+            INSERT INTO budget_entries (
+                budget_id,
+                custom_description,
+                category,
+                amount
+            )
+            VALUES (?, ?, ?, ?)
+            """;
 
-        try (
-                PreparedStatement statement =
-                        connection.prepareStatement(
-                                sql,
-                                Statement.RETURN_GENERATED_KEYS
-                        )
-        ) {
-
-            statement.setInt(
-                    1,
-                    budgetID
-            );
-
-            /*
-             * getDescription() returns the user's
-             * custom description for OTHER categories.
-             */
-            if (
-                    entry.getBudgetCategory()
-                            == BudgetCategory.OTHER_EXPENSE
-                            ||
-                            entry.getBudgetCategory()
-                                    == BudgetCategory.OTHER_INCOME
-            ) {
-
-                statement.setString(
-                        2,
-                        entry.getDescription()
-                );
-
-            } else {
-
-                statement.setNull(
-                        2,
-                        Types.VARCHAR
-                );
-            }
-
-            /*
-             * Save enum name:
-             * GROCERIES
-             * SALARY
-             * OTHER_EXPENSE
-             */
-            statement.setString(
-                    3,
-                    entry.getBudgetCategory().name()
-            );
-
-            statement.setDouble(
-                    4,
-                    entry.getAmount()
-            );
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setInt(1, budgetID);
+            statement.setString(2, entry.getCustomDescription());
+            statement.setString(3, entry.getBudgetCategory().name());
+            statement.setDouble(4, entry.getAmount());
 
             statement.executeUpdate();
 
-            try (ResultSet keys =
-                         statement.getGeneratedKeys()) {
-
+            try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (keys.next()) {
-
-                    entry.setDatabaseID(
-                            keys.getInt(1)
-                    );
+                    entry.setDatabaseID(keys.getInt(1));
                 }
             }
         }
     }
-
     /**
      * Loads all budgets belonging to a User.
      */
