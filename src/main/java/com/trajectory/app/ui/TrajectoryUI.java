@@ -1,229 +1,219 @@
 package com.trajectory.app.ui;
 
+import com.trajectory.app.controller.Controller;
+import com.trajectory.app.data.SchemaInitializer;
+import com.trajectory.app.ui.components.Sidebar;
+import com.trajectory.app.ui.components.Theme;
+
 import javafx.application.Application;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Font;
 import javafx.stage.Stage;
+
+import java.net.URL;
 
 public class TrajectoryUI extends Application {
 
     private BorderPane root;
+    private Sidebar sidebar;
 
-    private Button dashboardButton;
-    private Button budgetButton;
-    private Button debtButton;
-    private Button investmentsButton;
-
-    private static final String DARK = "#252932";
-    private static final String PINK = "#AE5276";
+    private final Controller controller = new Controller();
 
     @Override
     public void start(Stage stage) {
 
+        loadFonts();
+
         root = new BorderPane();
-        root.setStyle("-fx-background-color: #F8F9FB;");
 
-        // Create navigation sidebar
-        VBox sidebar = createSidebar();
-        root.setLeft(sidebar);
+        root.setStyle(
+                "-fx-background-color: " + Theme.BG + ";" +
+                        "-fx-font-family: '" + Theme.FONT + "';"
+        );
 
-        // Open dashboard when application starts
-        showDashboard();
+        Scene scene = new Scene(root, 1200, 800);
 
-        Scene scene = new Scene(root, 1050, 650);
-
-        stage.setTitle("Trajectory - Personal Finance Manager");
+        stage.setTitle("Trajectory");
         stage.setScene(scene);
-
         stage.setMinWidth(950);
         stage.setMinHeight(600);
 
-        stage.show();
+        try {
+
+            SchemaInitializer.initialize();
+
+            showProfiles();
+
+            stage.show();
+
+        } catch (RuntimeException e) {
+
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+
+            alert.setTitle("Trajectory");
+            alert.setHeaderText("Unable to initialize Trajectory");
+            alert.setContentText(e.getMessage());
+            alert.showAndWait();
+        }
     }
 
-    private VBox createSidebar() {
+    // Loads the custom application fonts.
+    private void loadFonts() {
 
-        Label logo = new Label("▥  Trajectory");
-        logo.setStyle(
-                "-fx-font-size: 20px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: white;"
-        );
-
-        dashboardButton = createNavButton("⌂  Dashboard");
-        budgetButton = createNavButton("▤  Budget");
-        debtButton = createNavButton("▣  Debt");
-        investmentsButton = createNavButton("▥  Investments");
-
-        dashboardButton.setOnAction(e -> showDashboard());
-        budgetButton.setOnAction(e -> showBudget());
-        debtButton.setOnAction(e -> showDebt());
-        investmentsButton.setOnAction(e -> showInvestments());
-
-        VBox navigation = new VBox(
-                10,
-                dashboardButton,
-                budgetButton,
-                debtButton,
-                investmentsButton
-        );
-
-        VBox spacer = new VBox();
-        VBox.setVgrow(spacer, Priority.ALWAYS);
-
-        Button settingsButton = createNavButton("⚙  Settings");
-        Button helpButton = createNavButton("?  Help");
-
-        VBox sidebar = new VBox(
-                25,
-                logo,
-                navigation,
-                spacer,
-                settingsButton,
-                helpButton
-        );
-
-        sidebar.setPadding(new Insets(25, 12, 20, 12));
-        sidebar.setPrefWidth(190);
-
-        sidebar.setStyle(
-                "-fx-background-color: " + DARK + ";"
-        );
-
-        return sidebar;
-    }
-
-    private Button createNavButton(String text) {
-
-        Button button = new Button(text);
-
-        button.setMaxWidth(Double.MAX_VALUE);
-        button.setAlignment(Pos.CENTER_LEFT);
-        button.setPrefHeight(42);
-
-        button.setStyle(
-                "-fx-background-color: transparent;" +
-                        "-fx-text-fill: #E4E4E8;" +
-                        "-fx-font-size: 13px;" +
-                        "-fx-background-radius: 6;"
-        );
-
-        return button;
-    }
-
-    private void selectButton(Button selected) {
-
-        Button[] buttons = {
-                dashboardButton,
-                budgetButton,
-                debtButton,
-                investmentsButton
+        String[] weights = {
+                "Regular",
+                "Medium",
+                "SemiBold",
+                "Bold",
+                "ExtraBold"
         };
 
-        for (Button button : buttons) {
+        for (String weight : weights) {
 
-            if (button == selected) {
+            URL font = getClass().getResource(
+                    "/fonts/static/PlusJakartaSans-" + weight + ".ttf"
+            );
 
-                button.setStyle(
-                        "-fx-background-color: " + PINK + ";" +
-                                "-fx-text-fill: white;" +
-                                "-fx-font-size: 13px;" +
-                                "-fx-font-weight: bold;" +
-                                "-fx-background-radius: 6;"
-                );
+            if (font != null) {
+
+                Font.loadFont(font.toExternalForm(), 13);
 
             } else {
 
-                button.setStyle(
-                        "-fx-background-color: transparent;" +
-                                "-fx-text-fill: #E4E4E8;" +
-                                "-fx-font-size: 13px;" +
-                                "-fx-background-radius: 6;"
+                System.err.println(
+                        "Unable to find font: " + weight
                 );
             }
         }
     }
 
+    // Displays the profile selection screen.
+    private void showProfiles() {
+
+        controller.clearActiveUser();
+
+        ProfileView profileView = new ProfileView(
+
+                controller.getProfiles(),
+
+                user -> {
+
+                    controller.loadUser(user.getDatabaseID());
+
+                    openDashboard();
+                },
+
+                name -> {
+
+                    controller.createProfile(name);
+
+                    openDashboard();
+                }
+        );
+
+        sidebar = null;
+
+        root.setLeft(null);
+        root.setCenter(profileView);
+    }
+
+    // Creates the sidebar after a profile is selected.
+    private void openDashboard() {
+
+        sidebar = new Sidebar(
+                controller.getCurrentUser().getName()
+        );
+
+        sidebar.setDashboardAction(this::showDashboard);
+        sidebar.setBudgetAction(this::showBudget);
+        sidebar.setDebtAction(this::showDebt);
+        sidebar.setInvestmentAction(this::showInvestments);
+        sidebar.setSwitchProfileAction(this::showProfiles);
+
+        root.setLeft(sidebar);
+
+        showDashboard();
+    }
+
+    // Displays the dashboard.
     private void showDashboard() {
 
-        selectButton(dashboardButton);
+        sidebar.selectDashboard();
 
-        Label title = new Label("Dashboard");
-        title.setStyle(
-                "-fx-font-size: 26px;" +
-                        "-fx-font-weight: bold;"
-        );
+        DashboardView dashboard = new DashboardView(controller);
 
-        Label welcome = new Label(
-                "Welcome to Trajectory!"
-        );
+        dashboard.setBudgetAction(this::showBudget);
+        dashboard.setDebtAction(this::showDebt);
+        dashboard.setInvestmentAction(this::showInvestments);
 
-        welcome.setStyle("-fx-font-size: 16px;");
-
-        VBox content = new VBox(15, title, welcome);
-        content.setPadding(new Insets(25));
-
-        root.setCenter(content);
+        root.setCenter(dashboard);
     }
 
+    // Displays the budget page.
     private void showBudget() {
 
-        selectButton(budgetButton);
+        sidebar.selectBudget();
 
-        Label title = new Label("Budget Manager");
-        title.setStyle(
-                "-fx-font-size: 26px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-        Label message = new Label(
+        showPlaceholder(
+                "Budget Manager",
                 "Budget management features will appear here."
         );
-
-        VBox content = new VBox(15, title, message);
-        content.setPadding(new Insets(25));
-
-        root.setCenter(content);
     }
 
+    // Displays the debt page.
     private void showDebt() {
 
-        selectButton(debtButton);
+        sidebar.selectDebt();
 
-        DebtView debtView = new DebtView();
-
-        debtView.setDashboardAction(() -> showDashboard());
+        DebtView debtView = new DebtView(controller);
 
         root.setCenter(debtView);
     }
 
+    // Displays the investment page.
     private void showInvestments() {
 
-        selectButton(investmentsButton);
+        sidebar.selectInvestment();
 
-        Label title = new Label("Investments");
-        title.setStyle(
-                "-fx-font-size: 26px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-        Label message = new Label(
+        showPlaceholder(
+                "Investment Manager",
                 "Investment management features will appear here."
         );
+    }
 
-        VBox content = new VBox(15, title, message);
+    // Displays a temporary page until integration is complete.
+    private void showPlaceholder(
+            String heading, String description) {
+
+        Label title = new Label(heading);
+
+        title.setStyle(
+                "-fx-font-size: 28px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: " + Theme.TEXT + ";"
+        );
+
+        Label subtitle = new Label(description);
+
+        subtitle.setStyle(
+                "-fx-font-size: 14px;" +
+                        "-fx-text-fill: " + Theme.MUTED + ";"
+        );
+
+        VBox content = new VBox(15, title, subtitle);
+
         content.setPadding(new Insets(25));
 
         root.setCenter(content);
     }
 
     public static void main(String[] args) {
+
         launch(args);
     }
 }

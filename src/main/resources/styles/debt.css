@@ -1,0 +1,226 @@
+/* ==============================
+   DEBT TABLE
+   ============================== */
+
+.debt-table {
+    -fx-background-color: #1E1C2D;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: #373145;
+    -fx-border-radius: 8;
+    -fx-padding: 1;
+    -fx-table-cell-border-color: transparent;
+    -fx-selection-bar: #43263F;
+    -fx-selection-bar-non-focused: #43263F;
+}
+
+/* Column headers */
+
+.debt-table .column-header-background {
+    -fx-background-color: #292638;
+    -fx-background-radius: 7 7 0 0;
+}
+
+.debt-table .column-header,
+.debt-table .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-size: 36px;
+}
+
+.debt-table .column-header .label {
+    -fx-text-fill: #A9A0BA;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER-LEFT;
+    -fx-padding: 0 10 0 10;
+}
+
+.debt-table .column-header .arrow {
+    -fx-background-color: #A9A0BA;
+}
+
+/* Table rows */
+
+.debt-table .table-row-cell {
+    -fx-background-color: #1E1C2D;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent transparent #373145 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.debt-table .table-row-cell:odd {
+    -fx-background-color: #211F30;
+}
+
+.debt-table .table-row-cell:filled:hover {
+    -fx-background-color: #30283D;
+}
+
+.debt-table .table-row-cell:filled:selected {
+    -fx-background-color: #43263F;
+    -fx-border-color: transparent transparent transparent #F472B6;
+    -fx-border-width: 0 0 0 3;
+}
+
+.debt-table .table-row-cell:empty {
+    -fx-background-color: #1E1C2D;
+    -fx-border-color: transparent;
+}
+
+/* Table values */
+
+.debt-table .table-cell {
+    -fx-text-fill: #F8F5FF;
+    -fx-font-size: 12px;
+    -fx-alignment: CENTER-LEFT;
+    -fx-padding: 0 10 0 10;
+    -fx-border-color: transparent;
+}
+
+.debt-table .table-row-cell:selected .table-cell {
+    -fx-text-fill: #F8F5FF;
+}
+
+.debt-table .placeholder .label {
+    -fx-text-fill: #A9A0BA;
+}
+
+/* Edit and delete buttons */
+
+.debt-table .debt-edit-button {
+    -fx-background-color: #382238;
+    -fx-background-radius: 6;
+    -fx-text-fill: #F472B6;
+    -fx-cursor: hand;
+    -fx-padding: 4;
+}
+
+.debt-table .debt-edit-button:hover {
+    -fx-background-color: #51304B;
+}
+
+.debt-table .debt-delete-button {
+    -fx-background-color: #48232D;
+    -fx-background-radius: 6;
+    -fx-text-fill: #FF747F;
+    -fx-cursor: hand;
+    -fx-padding: 4;
+}
+
+.debt-table .debt-delete-button:hover {
+    -fx-background-color: #733640;
+}
+
+/* Scrollbars */
+
+.debt-table .scroll-bar {
+    -fx-background-color: transparent;
+}
+
+.debt-table .scroll-bar .track {
+    -fx-background-color: #171623;
+    -fx-background-radius: 6;
+}
+
+.debt-table .scroll-bar .thumb {
+    -fx-background-color: #51465F;
+    -fx-background-radius: 6;
+}
+
+.debt-table .scroll-bar .increment-button,
+.debt-table .scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+}
+
+.debt-table .scroll-bar .increment-arrow,
+.debt-table .scroll-bar .decrement-arrow {
+    -fx-background-color: #A9A0BA;
+}
+
+.debt-table .corner {
+    -fx-background-color: #1E1C2D;
+}
+
+
+/* ==============================
+   DEBT PAYOFF PROJECTION
+   ============================== */
+
+.debt-chart {
+    -fx-background-color: transparent;
+    -fx-padding: 8;
+}
+
+.debt-chart .chart-content {
+    -fx-padding: 5;
+}
+
+.debt-chart .chart-plot-background {
+    -fx-background-color: #191827;
+}
+
+/* Chart title */
+
+.debt-chart .chart-title {
+    -fx-text-fill: #F8F5FF;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+/* Axis labels and values */
+
+.debt-chart .axis {
+    -fx-tick-label-fill: #A9A0BA;
+    -fx-tick-label-font-size: 11px;
+}
+
+.debt-chart .axis-label {
+    -fx-text-fill: #A9A0BA;
+    -fx-font-size: 12px;
+}
+
+.debt-chart .axis-tick-mark,
+.debt-chart .axis-minor-tick-mark {
+    -fx-stroke: #51465F;
+}
+
+/* Grid lines */
+
+.debt-chart .chart-horizontal-grid-lines {
+    -fx-stroke: #373145;
+    -fx-stroke-dash-array: 4 5;
+}
+
+.debt-chart .chart-vertical-grid-lines {
+    -fx-stroke: transparent;
+}
+
+.debt-chart .chart-horizontal-zero-line,
+.debt-chart .chart-vertical-zero-line {
+    -fx-stroke: #51465F;
+}
+
+.debt-chart .chart-alternative-row-fill,
+.debt-chart .chart-alternative-column-fill {
+    -fx-fill: transparent;
+    -fx-stroke: transparent;
+}
+
+/* Debt projection line */
+
+.debt-chart .chart-series-line {
+    -fx-stroke: #F472B6;
+    -fx-stroke-width: 3px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+/* Data points */
+
+.debt-chart .chart-line-symbol {
+    -fx-background-color: #F472B6, #1E1C2D;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 5px;
+    -fx-padding: 4px;
+}
