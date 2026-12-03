@@ -1,5 +1,6 @@
 package com.trajectory.app.model;
 
+
 /**
  * Class used to build entries in a budget.
  */
@@ -33,6 +34,7 @@ public class BudgetEntry {
 
     /**
      * Gets the description of a budget entry.
+     *
      * @return The name of an entry (if other, return custom name else enum description).
      */
     public String getDescription(){
@@ -42,6 +44,27 @@ public class BudgetEntry {
         else{
             return category.getGUIName();
         }
+    }
+
+    /**
+     * Gets the description entered by user so it can be saved as entered
+     *
+     * @return the user-entered description, null if none provided
+     */
+    public String getCustomDescription(){
+        return customDescription;
+    }
+
+    /**
+     * Gets the description to display it in the budget table
+     *
+     * @return the description the user entered, else the category name
+     */
+    public String getDisplayDescription(){
+        if (customDescription == null || customDescription.isBlank()) {
+            return category.getGUIName();
+        }
+        return customDescription;
     }
 
     /**
@@ -101,12 +124,12 @@ public class BudgetEntry {
 // Calculations
 
     /**
-     * Method used to determine if a budget entry is a OTHER category.
-     * @return If the category is an OTHER category.
+     * Method used to see if a budget entry would be considered an 'OTHER' category
+     *
+     * @return If the category is an OTHER category
      */
     private boolean isOtherCategory(){
         boolean isOther = category == BudgetCategory.OTHER_EXPENSE || category == BudgetCategory.OTHER_INCOME ? true : false;
         return isOther;
     }
-
 }
