@@ -5,11 +5,11 @@ import com.trajectory.app.model.Limits;
 
 import java.math.BigDecimal;
 
-/** Validates the Investments form before the page saves or projects an account. */
+// Validates the Investments form before the page saves or projects an account
 public class InvestmentValidator {
 
     /**
-     * Checks the account fields and the user-selected projection period.
+     * Checks the account fields and the user-selected projection period
      *
      * @param name the investment's name
      * @param balanceText the starting balance in dollars
@@ -20,6 +20,7 @@ public class InvestmentValidator {
      */
     public Result validate(String name, String balanceText, String contributionText,
                            String returnText, String yearsText) {
+
         if (name.isBlank()) {
             return new Result(null, 0, "Enter an investment name.");
         }
@@ -36,8 +37,9 @@ public class InvestmentValidator {
         }
     }
 
-    /** Reads a nonnegative number and checks cents for dollar amounts. */
+    // Reads a nonnegative number and checks the cents for dollar amounts
     private double readNumber(String text, String field, boolean dollars) {
+
         BigDecimal value;
         try {
             value = new BigDecimal(text.strip());
@@ -58,8 +60,15 @@ public class InvestmentValidator {
         return number;
     }
 
-    /** Reads a whole number in the project's supported projection range. */
+    /**
+     * Reads a whole number but must be between 1 and 100 years
+     * per the Trajectory SRS
+     *
+     * @param text projection period entered by user
+     * @return years the validated projection period in whole years
+     */
     private int readYears(String text) {
+
         int years;
         try {
             years = Integer.parseInt(text.strip());
@@ -67,15 +76,17 @@ public class InvestmentValidator {
             throw new IllegalArgumentException("Enter a whole number of years from 1 to "
                     + Limits.MAX_PROJECTION_YEARS + ".");
         }
+
         if (years < 1 || years > Limits.MAX_PROJECTION_YEARS) {
             throw new IllegalArgumentException("Enter a whole number of years from 1 to "
                     + Limits.MAX_PROJECTION_YEARS + ".");
         }
+
         return years;
     }
 
     /**
-     * Holds the validated account and projection period, or a message to display.
+     * Holds the validated account and projection period, or a message to display
      *
      * @param investment the validated account, or null when input is invalid
      * @param years the selected period, or zero when input is invalid

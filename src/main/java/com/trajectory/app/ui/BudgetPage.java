@@ -41,19 +41,18 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 
-/**
- * Displays monthly budgets and lets the user add income or expenses.
- */
+// Displays monthly budgets and lets the user add income or expenses
 public class BudgetPage extends VBox {
+
     private final NumberFormat currency = NumberFormat.getCurrencyInstance(Locale.US);
     private final NumberFormat percent = NumberFormat.getPercentInstance(Locale.US);
     private final BudgetEntryValidator validator = new BudgetEntryValidator();
     private final BudgetRepository repository = new BudgetRepository();
 
-    /** Identifies the selected profile when creating a month's first entry. */
+    // Identifies the selected profile when creating a month's first entry
     private final int userID;
 
-    /** Holds the selected profile's saved monthly budgets. */
+    // keeps the selected profile's saved monthly budgets
     private final List<Budget> budgets = new ArrayList<>();
     private int selectedYear = LocalDate.now().getYear();
     private final ComboBox<Month> monthSelector = new ComboBox<>();
@@ -79,11 +78,12 @@ public class BudgetPage extends VBox {
     private final Label entryStatus = new Label();
 
     /**
-     * Builds the page for the selected profile.
+     * Builds the page for the selected profile
      *
      * @param userID the database identifier for the active profile
      */
     public BudgetPage(int userID) {
+
         this.userID = userID;
         setSpacing(12);
         setPadding(new Insets(25));
@@ -98,22 +98,24 @@ public class BudgetPage extends VBox {
     }
 
     /**
-     * Loads the active user's budgets and refreshes the selected month.
+     * Loads the active user's budgets and refreshes the selected month
      *
      * @param newBudgets the monthly budgets available to the active user
      */
     public void setBudgets(List<Budget> newBudgets) {
+
         budgets.clear();
         budgets.addAll(newBudgets);
         refreshSelectedMonth();
     }
 
     /**
-     * Refreshes the totals, usage, and entry tables for one budget.
+     * Refreshes the totals, usage, and entry tables for one budget
      *
      * @param budget the budget to display, or null to clear the page
      */
     public void updateSummary(Budget budget) {
+
         double income = 0;
         double expenses = 0;
         double remaining = 0;
@@ -150,8 +152,9 @@ public class BudgetPage extends VBox {
         usageBar.setProgress(Math.min(1, usage));
     }
 
-    /** Builds the title and the controls for choosing a monthly budget. */
+    //Builds the title and the controls for filling out the monthly budget section
     private VBox createBudgetHeader() {
+
         Label title = UIComponents.sectionTitle("Budget");
         title.setStyle(title.getStyle() + " -fx-font-size: 26px;");
         title.setMaxWidth(Double.MAX_VALUE);
@@ -160,17 +163,25 @@ public class BudgetPage extends VBox {
         monthSelector.setPromptText("--Select Month--");
         monthSelector.getItems().addAll(Month.values());
         monthSelector.setConverter(displayText(this::monthName));
-        monthSelector.valueProperty().addListener((observable, oldMonth, month) -> refreshSelectedMonth());
+        monthSelector.valueProperty().addListener((observable,
+                                                   oldMonth,
+                                                   month) -> refreshSelectedMonth()
+        );
 
         yearField.setText(Integer.toString(selectedYear));
         yearField.setPrefWidth(80);
+
         UIComponents.styleTextField(yearField);
         yearField.setOnAction(event -> applyBudgetYear());
-        yearField.focusedProperty().addListener((observable, wasFocused, focused) -> {
+        yearField.focusedProperty().addListener((observable,
+                                                 wasFocused,
+                                                 focused) -> {
             if (!focused) {
                 applyBudgetYear();
             }
-        });
+        }
+        );
+
         configureFeedbackLabel(yearError, "#9C3152");
         yearError.setAlignment(Pos.CENTER_RIGHT);
         yearError.setMaxWidth(Double.MAX_VALUE);
@@ -182,12 +193,14 @@ public class BudgetPage extends VBox {
         return new VBox(4, header, yearError);
     }
 
-    /** Applies a valid year and keeps the current budgets visible if the input is invalid. */
+    // Applies a valid year and keeps the current budgets visible if the input is invalid
     private void applyBudgetYear() {
+
         try {
             int year = Integer.parseInt(yearField.getText().strip());
             if (year >= 1 && year <= 9999) {
                 yearError.setText("");
+
                 if (year != selectedYear) {
                     selectedYear = year;
                     refreshSelectedMonth();
@@ -195,13 +208,14 @@ public class BudgetPage extends VBox {
                 return;
             }
         } catch (NumberFormatException exception) {
-            // The same message covers nonnumeric years and years outside the range.
+            // The same message covers invalid number of years and years outside the range
         }
         yearError.setText("Enter a year between 1 and 9999.");
     }
 
-    /** Returns the stored budgets for the selected month and year. */
+    // Returns the stored budgets for the selected month and year
     private List<Budget> budgetsForMonth(Month month) {
+
         List<Budget> matches = new ArrayList<>();
         for (Budget budget : budgets) {
             if (budget.getYear() == selectedYear && budget.getMonth() == month.getValue()) {
@@ -211,9 +225,11 @@ public class BudgetPage extends VBox {
         return matches;
     }
 
-    /** Displays every entry for the selected month, including older named budgets. */
+    // Displays every entry for the selected month, this can include older named budgets
     private void refreshSelectedMonth() {
+
         Month month = monthSelector.getValue();
+
         if (month == null) {
             updateSummary(null);
             return;
@@ -228,14 +244,16 @@ public class BudgetPage extends VBox {
         updateSummary(summary);
     }
 
-    /** Formats a month as a readable name for the dropdown and saved budget. */
+    // Formats a month as a readable name for the dropdown and saved budget
     private String monthName(Month month) {
+
         return month.getDisplayName(TextStyle.FULL, Locale.US);
     }
 
 
-    /** Places Monthly Summary and Budget Usage next to each other. */
+    // Building the page so Monthly Summary and Budget Usage are next to each other
     private HBox createSummaryRow() {
+
         HBox tiles = new HBox(8,
                 summaryTile("Income", incomeLabel, "#E1F1E8", Theme.GREEN_TEXT),
                 summaryTile("Expenses", expensesLabel, "#F6E4EB", Theme.DARK),
@@ -249,11 +267,13 @@ public class BudgetPage extends VBox {
         usageBar.setAccessibleText("Budget usage");
         VBox usage = createCard("Budget Usage", usageLabel, usageBar);
         usage.setPrefWidth(220);
+
         return new HBox(12, summary, usage);
     }
 
-    /** Styles one amount and places it below its title in a colored tile. */
+    // Takes one amount (Budget, Expense, Remaining) and places it below its title in a colored tile
     private VBox summaryTile(String title, Label amount, String background, String textColor) {
+
         amount.setStyle("-fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: "
                 + textColor + ";");
         VBox tile = new VBox(4, UIComponents.fieldLabel(title), amount);
@@ -263,10 +283,11 @@ public class BudgetPage extends VBox {
         tile.setMaxWidth(Double.MAX_VALUE);
         tile.setStyle("-fx-background-color: " + background + "; -fx-background-radius: 7;");
         HBox.setHgrow(tile, Priority.ALWAYS);
+
         return tile;
     }
 
-    /** Configures either entry table with the same three columns. */
+    // Creates either entry table with the same three columns
     private VBox createEntryCard(String title, TableView<BudgetEntry> table) {
         table.setPlaceholder(new Label("No " + title.toLowerCase(Locale.US)));
         table.getColumns().add(entryColumn("Description", BudgetEntry::getDisplayDescription));
@@ -274,19 +295,24 @@ public class BudgetPage extends VBox {
         table.getColumns().add(entryColumn("Category", entry -> entry.getBudgetCategory().getGUIName()));
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         table.setPrefHeight(150);
+
         return createCard(title, table);
     }
 
-    /** Creates a table column that displays the supplied text for each entry. */
+    // Creates a table column that displays the supplied text for each entry
     private TableColumn<BudgetEntry, String> entryColumn(String title,
                                                          Function<BudgetEntry, String> text) {
+
         TableColumn<BudgetEntry, String> column = new TableColumn<>(title);
-        column.setCellValueFactory(row -> new SimpleStringProperty(text.apply(row.getValue())));
+        column.setCellValueFactory(row -> new SimpleStringProperty(text.apply(row.getValue()))
+        );
+
         return column;
     }
 
-    /** Builds the form and connects its Add Entry button to validation and saving. */
+    // Builds the form and connects its Add Entry button to validation and saving
     private VBox createAddEntryCard() {
+
         ToggleButton income = new ToggleButton("Income");
         ToggleButton expense = new ToggleButton("Expense");
         ToggleGroup types = new ToggleGroup();
@@ -323,32 +349,39 @@ public class BudgetPage extends VBox {
                 UIComponents.fieldLabel("Category"), categorySelector, categoryError,
                 dateLabel, entryDatePicker, addEntryButton, entryStatus);
         form.setMinWidth(210);
+
         return form;
     }
 
-    /** Highlights the chosen type and loads its categories. */
+    // Highlights the chosen type and loads its categories
     private void chooseEntryType(ToggleButton chosen, ToggleButton other, BudgetCategory.Type type) {
+
         if (!chosen.isSelected()) {
             chosen.setSelected(true);
+
             return;
         }
+
         chosen.setStyle("-fx-background-color: " + Theme.PINK + "; -fx-text-fill: " + Theme.WHITE + ";");
         other.setStyle("-fx-background-color: " + Theme.BG + "; -fx-text-fill: " + Theme.DARK + ";");
         categorySelector.setValue(null);
         categorySelector.getItems().setAll(BudgetCategory.getCategories(type));
     }
 
-    /** Validates and saves an entry for the selected month and year. */
+    // Validates and saves an entry for the selected month and year
     private void addEntry() {
+
         Month month = monthSelector.getValue();
+
         if (month == null) {
             return;
         }
 
         entryStatus.setText("");
         applyBudgetYear();
+
         if (!yearError.getText().isEmpty()) {
-            entryStatus.setText("Correct the year before adding an entry.");
+            entryStatus.setText("Please correct the year before adding an entry.");
             return;
         }
 
@@ -359,6 +392,7 @@ public class BudgetPage extends VBox {
         categoryError.setText(result.getCategoryError());
 
         BudgetEntry entry = result.getEntry();
+
         if (entry == null) {
             return;
         }
@@ -375,14 +409,16 @@ public class BudgetPage extends VBox {
         categorySelector.setValue(null);
     }
 
-    /** Saves the month and its first entry together, or updates an existing budget. */
+    // Saves the month and its first entry together or it updates an existing budget
     private boolean saveEntry(Month month, BudgetEntry newEntry) {
+
         List<Budget> matches = budgetsForMonth(month);
         Budget updated = new Budget(monthName(month) + " " + selectedYear,
                 month.getValue(), selectedYear);
 
-        // If several older budgets share this month, update the oldest budget.
+        // If several older budgets share this month, update the oldest budget
         Budget existing = null;
+
         for (Budget budget : matches) {
             if (existing == null || budget.getDatabaseID() < existing.getDatabaseID()) {
                 existing = budget;
@@ -418,34 +454,40 @@ public class BudgetPage extends VBox {
     }
 
 
-    /** Adds a shared card heading followed by the supplied controls. */
+    // Adds a shared card heading followed by the supplied controls
     private VBox createCard(String title, Node... controls) {
+
         VBox card = UIComponents.createCard();
         card.getChildren().add(UIComponents.sectionTitle(title));
         card.getChildren().addAll(controls);
         return card;
     }
 
-    /** Shows feedback only when the label has a message. */
+    // Shows feedback only when the label has a message
     private void configureFeedbackLabel(Label label, String color) {
+
         label.setStyle("-fx-text-fill: " + color + ";");
         label.setWrapText(true);
         label.visibleProperty().bind(label.textProperty().isNotEmpty());
         label.managedProperty().bind(label.visibleProperty());
     }
 
-    /** Supplies the readable label for each item in a selection-only dropdown. */
+    // Supplies the readable label for each item in a selection-only dropdown
     private <T> StringConverter<T> displayText(Function<T, String> format) {
+
         return new StringConverter<T>() {
+
             /** {@inheritDoc} */
             @Override
             public String toString(T item) {
+
                 return item == null ? "" : format.apply(item);
             }
 
             /** {@inheritDoc} */
             @Override
             public T fromString(String text) {
+
                 return null;
             }
         };

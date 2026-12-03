@@ -124,8 +124,9 @@ public class BudgetEntry {
 // Calculations
 
     /**
-     * Method used to determine if a budget entry is a OTHER category.
-     * @return If the category is an OTHER category.
+     * Method used to see if a budget entry would be considered an 'OTHER' category
+     *
+     * @return If the category is an OTHER category
      */
     private boolean isOtherCategory(){
         boolean isOther = category == BudgetCategory.OTHER_EXPENSE || category == BudgetCategory.OTHER_INCOME ? true : false;

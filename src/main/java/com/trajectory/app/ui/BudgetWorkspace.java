@@ -13,18 +13,20 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.TextInputDialog;
 
-/** Opens Budget with the selected profile's saved entries. */
+// Opens Budget and shows the selected profile's saved entries from a previous session
 public class BudgetWorkspace {
+
     private final UserRepository users = new UserRepository();
     private final BudgetRepository budgets = new BudgetRepository();
     private User activeUser;
 
     /**
-     * Opens Budget using the profile selected for this session.
+     * Opens Budget using the profile selected for this session
      *
      * @return the page, or null if the user cancels or the database cannot be opened
      */
     public BudgetPage open() {
+
         try {
             User user = getOrChooseProfile();
             if (user == null) {
@@ -44,11 +46,12 @@ public class BudgetWorkspace {
     }
 
     /**
-     * Returns the active profile or asks the user to choose one.
+     * Returns the active profile or asks the user to choose one
      *
      * @return the selected profile, or null if the user cancels
      */
     public User getOrChooseProfile() {
+
         if (activeUser == null) {
             SchemaInitializer.initialize();
             activeUser = chooseProfile();
@@ -56,8 +59,9 @@ public class BudgetWorkspace {
         return activeUser;
     }
 
-    /** Lets the user explicitly choose a saved profile or create a new one. */
+    // Lets the user explicitly choose a saved profile or have option to create a new one
     private User chooseProfile() {
+
         List<User> savedUsers = users.findAll();
         List<String> choices = new ArrayList<>();
         for (User user : savedUsers) {
@@ -80,8 +84,9 @@ public class BudgetWorkspace {
         return savedUsers.get(choices.indexOf(choice));
     }
 
-    /** Saves a named profile when the user confirms the dialog. */
+    // Saves a profile when the user confirms the dialog
     private User createProfile() {
+
         TextInputDialog dialog = new TextInputDialog();
         dialog.setTitle("New Profile");
         dialog.setHeaderText("Enter a name for the profile");
