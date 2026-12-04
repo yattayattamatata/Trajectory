@@ -1,6 +1,7 @@
 package com.trajectory.app;
 
 import com.trajectory.app.model.*;
+import com.trajectory.app.data.*;
 
 import java.util.ArrayList;
 import java.util.Scanner;
@@ -13,6 +14,9 @@ public class Driver {
     // Get User
         System.out.println("Please enter your name:");
         User newUser = new User(scnr.nextLine());
+
+        UserRepository userRepository = new UserRepository();
+        userRepository.save(newUser);
 
     //Get debts
         while(true){
