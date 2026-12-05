@@ -1,4 +1,4 @@
-package com.trajectory.validation;
+package com.trajectory.app.validation;
 
 public enum TimeCategory {
     MONTH,
