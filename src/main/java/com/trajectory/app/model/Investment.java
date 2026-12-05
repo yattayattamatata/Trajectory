@@ -108,15 +108,60 @@ public class Investment {
 
 
 // Calculations
+    /**
+     * Method that will convert a year value to a month value.
+     * @param years Number of years.
+     * @return Number of months as an integer.
+     */
+    private int yearsToMonths(double years){
+        return (int)Math.round(years * 12.0);
+    }
 
     /**
      * Method that projects this investment's balance over time (assuming constant contributions).
-     * @param years Number of years to project growth.
-     * @return Balance at end of each year.
+     * @param years Number of years (decimals are valid) to project growth.
+     * @return Balance at end of each year plus the final period.
      */
-    public ArrayList<Double> growthOverTime(int years){
+    public ArrayList<Double> growthOverTime(double years){
         CompoundInterestCalculator calculator = new CompoundInterestCalculator(balance, apyDecimal, monthlyContribution, 12, years);
 
         return calculator.getBalanceOverTime();
     }
+
+    /**
+     * Method that will get the final balance of an investment.
+     * @param years Number of years (decimals are valid) for an investment.
+     * @return Final balance of the investment.
+     */
+    public double calculateFinalBalance(double years){
+        ArrayList<Double> balances = growthOverTime(years);
+
+        if (balances.isEmpty()) { // Check to ensure there are values in list, otherwise return starting balance.
+            return balance;
+        }
+        else{ // Return last value in the list.
+            return balances.getLast();
+        }
+    }
+
+    /**
+     * Method that will get the total contributions for an investment.
+     * @param years Number of years (decimals are valid) for an investment.
+     * @return Total amount user contributes for an investment.
+     */
+    public double calculateTotalContributions(double years){
+        return yearsToMonths(years) * monthlyContribution;
+    }
+
+    /**
+     * Method that will get the total amount a user gains by investing.
+     * @param years Number of years (decimals are valid) for an investment.
+     * @return Amount user made from investing (as opposed to keeping cash with no interest). Total balance - starting balance - user contributions. Any results less than half a cent are 0.
+     */
+    public double calculateEarnings(double years){
+        double earnings = calculateFinalBalance(years) - balance - calculateTotalContributions(years);
+        if (Math.abs(earnings) < 0.005){return 0.00;}
+        else{ return earnings;}
+    }
+
 }
