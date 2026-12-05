@@ -3,7 +3,7 @@ package com.trajectory.app.model;
 import java.util.ArrayList;
 
 /**
- * An Enum (list of non-changing entries ~think days of the week M-T-W-H-F-Sa-Su) for the different possible income and expense budget categories. 
+ * An Enum (list of non-changing entries ~think days of the week M-T-W-H-F-Sa-Su) for the different possible income and expense budget categories.
  */
 
 public enum BudgetCategory {
@@ -40,7 +40,7 @@ public enum BudgetCategory {
 
     private final Type type; // Income or Expense, differentiating categories.
     private final String guiName; // Name that is displayed in GUI.
-    
+
 
 // Constructor
     /**
@@ -83,6 +83,5 @@ public enum BudgetCategory {
             }
         }
         return correspondingCategories;
-        
     }
 }
