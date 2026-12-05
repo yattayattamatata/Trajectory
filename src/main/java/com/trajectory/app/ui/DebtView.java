@@ -1,4 +1,3 @@
-
 package com.trajectory.app.ui;
 
 import com.trajectory.app.controller.Controller;
@@ -25,18 +24,18 @@ public class DebtView extends BaseView {
 
     private Debt editingDebt;
 
-    public DebtView(Controller controller) {
+    public DebtView(Controller controller, Runnable openDashboard) {
         super(controller);
         debtTable = new DebtTable(controller);
 
         setStyle("-fx-background-color: " + Theme.BG + ";");
 
-        buildLayout();
+        buildLayout(openDashboard);
         configureActions();
         refreshDebts();
     }
 
-    private void buildLayout() {
+    private void buildLayout(Runnable openDashboard) {
         Label title = new Label("Debt Manager");
         title.setStyle("-fx-font-size: 28px;" +
                 "-fx-font-weight: bold;" +
@@ -46,6 +45,14 @@ public class DebtView extends BaseView {
                 "Manage your debts and track your payoff progress.");
 
         VBox heading = new VBox(3, title, subtitle);
+        HBox.setHgrow(heading, Priority.ALWAYS);
+
+        Button back = new Button("‹ Back to Dashboard");
+        UIComponents.styleSecondaryButton(back);
+        back.setOnAction(event -> openDashboard.run());
+
+        HBox header = new HBox(12, heading, back);
+        header.setAlignment(Pos.CENTER_LEFT);
 
         VBox overview = createDebtOverview();
         VBox leftColumn = new VBox(12, form, overview);
@@ -80,7 +87,7 @@ public class DebtView extends BaseView {
         status.setWrapText(true);
         setStatus("");
 
-        VBox content = new VBox(12, heading, columns, status);
+        VBox content = new VBox(12, header, columns, status);
         content.setPadding(new Insets(18));
         content.setStyle("-fx-background-color: " + Theme.BG + ";");
 

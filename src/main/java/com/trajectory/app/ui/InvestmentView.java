@@ -1,294 +1,355 @@
 package com.trajectory.app.ui;
 
-import com.trajectory.app.data.InvestmentRepository;
+import com.trajectory.app.controller.Controller;
 import com.trajectory.app.model.Investment;
 import com.trajectory.app.ui.components.ChartUtils;
+import com.trajectory.app.ui.components.IconUtils;
 import com.trajectory.app.ui.components.Theme;
 import com.trajectory.app.ui.components.UIComponents;
 import com.trajectory.app.validation.InvestmentValidator;
 
 import java.text.NumberFormat;
-
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.function.Function;
 
 import javafx.beans.property.SimpleStringProperty;
-
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TableCell;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
 
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.VBox;
-
-// Displays, edits, projects investments for the current profile
+// Displays, edits, and projects investments for the current profile
 public class InvestmentView extends ScrollPane {
 
-    private final int userID;
-    private final InvestmentRepository repository = new InvestmentRepository();
+    private final Controller controller;
     private final InvestmentValidator validator = new InvestmentValidator();
     private final NumberFormat currency = NumberFormat.getCurrencyInstance(Locale.US);
-
-    // Keeps the yearly projections that are calculated during a specific session
-    private final Map<Integer, List<Double>> projections = new HashMap<>();
     private final TableView<Investment> investments = new TableView<>();
     private Investment editing;
 
-    // Add / Edit investment card
+    // Investment form
     private final TextField nameField = new TextField();
     private final TextField balanceField = new TextField();
     private final TextField contributionField = new TextField();
     private final TextField returnField = new TextField();
-    private final TextField yearsField = new TextField();
-    private final Button saveButton = new Button("Add Investment");
-    private final Button cancelButton = new Button("Cancel Edit");
+    private final Button saveButton = new Button("+ Add Investment");
+    private final Button cancelButton = new Button("Clear");
     private final Label feedback = new Label();
 
-    // Plotting the range of numbers, and connecting the data points in a series
+    // Investment overview
+    private final Label totalInvested = new Label();
+    private final Label monthlyContributions = new Label();
+    private final Label activeInvestments = new Label();
+
+    // Growth projection
+    private final TextField yearsField = new TextField();
+    private final Button projectButton = new Button("Project Growth");
     private final NumberAxis yearsAxis = new NumberAxis(0, 1, 1);
     private final LineChart<Number, Number> chart = new LineChart<>(yearsAxis, new NumberAxis());
+    private final Label projectionText = new Label();
 
-    // Growth projection card
-    private final Label projectionTitle = UIComponents.sectionTitle("Growth Projection");
-    private final Label projectionText = new Label("Select an investment to view its projection.");
+    // Growth summary
+    private final Label projectionPeriod = new Label("NO PROJECTION");
+    private final Label endingBalance = new Label("—");
+    private final Label totalContributions = new Label("—");
+    private final Label estimatedEarnings = new Label("—");
 
     /**
-     * Opens the selected profile's Investments page
+     * Opens the selected profile's Investments page.
      *
-     * @param userID the identifier of the selected profile
-     * @param openDashboard the action for the "Back to Dashboard" button
+     * @param controller the controller for the active user
+     * @param openDashboard the action for the Back to Dashboard button
      */
-    public InvestmentView(int userID, Runnable openDashboard) {
+    public InvestmentView(Controller controller, Runnable openDashboard) {
+        this.controller = controller;
 
-        this.userID = userID;
-        VBox results = new VBox(12,
-                createListCard(),
-                createProjectionCard()
-        );
+        VBox overview = createInvestmentOverview();
+        VBox leftColumn = new VBox(12, createForm(), overview);
+        leftColumn.setPrefWidth(260);
+        leftColumn.setMinWidth(240);
+        leftColumn.setMaxWidth(280);
+        VBox.setVgrow(overview, Priority.ALWAYS);
+
+        VBox projection = createProjectionCard();
+        HBox projectionRow = new HBox(12, projection, createGrowthSummary());
+        HBox.setHgrow(projection, Priority.ALWAYS);
+
+        VBox results = new VBox(12, createListCard(), projectionRow);
+        results.setMinWidth(0);
+        VBox.setVgrow(projectionRow, Priority.ALWAYS);
+
+        HBox body = new HBox(12, leftColumn, results);
+        body.setAlignment(Pos.TOP_LEFT);
         HBox.setHgrow(results, Priority.ALWAYS);
 
-        HBox body = new HBox(12, createForm(), results);
-        body.setFillHeight(false);
-
         VBox content = new VBox(12, createHeader(openDashboard), body);
-        content.setPadding(new Insets(20));
+        content.setPadding(new Insets(18, 18, 8, 18));
+        content.setStyle("-fx-background-color: " + Theme.BG + ";");
+        VBox.setVgrow(body, Priority.ALWAYS);
+
         setFitToWidth(true);
-        setStyle("-fx-background: #F8F9FB; -fx-background-color: #F8F9FB;");
+        setFitToHeight(true);
+        setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+
+        setStyle("-fx-background: " + Theme.BG + ";"
+                + "-fx-background-color: transparent;"
+                + "-fx-padding: 0;");
+
+        java.net.URL stylesheet = getClass().getResource("/styles/investment.css");
+        if (stylesheet != null) {
+            getStylesheets().add(stylesheet.toExternalForm());
+        }
+
         setContent(content);
-        investments.getItems().setAll(repository.findByUserID(userID));
+        refreshInvestments();
     }
 
-    // Building the title and the navigation button
+    // Builds the page heading and navigation button
     private HBox createHeader(Runnable openDashboard) {
-
-        Label title = UIComponents.sectionTitle("Investments");
-        title.setStyle(title.getStyle() + " -fx-font-size: 26px;");
-        VBox heading = new VBox(4,
-                title
-        );
+        Label title = new Label("Investments");
+        styleValue(title, 28, Theme.TEXT);
+        VBox heading = new VBox(4, title, UIComponents.descriptionLabel(
+                "Manage your investments and track your projected growth."));
         HBox.setHgrow(heading, Priority.ALWAYS);
 
-        // Navigate back to the dashboard
         Button back = new Button("‹ Back to Dashboard");
         UIComponents.styleSecondaryButton(back);
         back.setOnAction(event -> openDashboard.run());
+
         HBox header = new HBox(12, heading, back);
         header.setAlignment(Pos.CENTER_LEFT);
         return header;
     }
 
-    // Builds the fields used for adding and editing investments
+    // Builds the investment form
     private VBox createForm() {
-
-        UIComponents.stylePinkButton(saveButton);
-        saveButton.setMaxWidth(Double.MAX_VALUE);
-        saveButton.setOnAction(event -> saveInvestment());
-
+        UIComponents.stylePrimaryButton(saveButton, Theme.INVESTMENT);
         UIComponents.styleSecondaryButton(cancelButton);
-        cancelButton.setMaxWidth(Double.MAX_VALUE);
-        cancelButton.setVisible(false);
-        cancelButton.managedProperty().bind(cancelButton.visibleProperty());
+
+        for (Button button : new Button[]{saveButton, cancelButton}) {
+            button.setMaxWidth(Double.MAX_VALUE);
+            button.setPrefHeight(32);
+            button.setMinHeight(32);
+        }
+
+        saveButton.setOnAction(event -> saveInvestment());
         cancelButton.setOnAction(event -> clearForm());
 
+        // Reserves space for feedback without shifting the layout
         feedback.setWrapText(true);
-        feedback.visibleProperty().bind(feedback.textProperty().isNotEmpty());
-        feedback.managedProperty().bind(feedback.visibleProperty());
+        feedback.setMinHeight(18);
+        feedback.setPrefHeight(Region.USE_COMPUTED_SIZE);
+        feedback.setStyle("-fx-font-size: 12px;");
 
         VBox form = UIComponents.createCard();
-        form.setPrefWidth(215);
-        form.setMinWidth(195);
+        form.setPadding(new Insets(12));
+        form.setSpacing(5);
+        form.setMinHeight(Region.USE_PREF_SIZE);
+
         form.getChildren().addAll(
                 UIComponents.sectionTitle("Add / Edit Investment"),
+                UIComponents.descriptionLabel("Enter your investment details."),
                 formField("Investment Name", "e.g. S&P 500", nameField),
-                formField("Current Balance", "0.00", balanceField),
-                formField("Monthly Contribution", "0.00", contributionField),
-                formField("Expected Return Rate (%)", "0.0", returnField),
-                formField("Time Period (years)", "Years", yearsField),
-                feedback, saveButton, cancelButton
-        );
+                formField("Current Balance ($)", "0.00", balanceField),
+                formField("Monthly Contribution ($)", "0.00", contributionField),
+                formField("Expected Return Rate (%)", "0.00", returnField),
+                new VBox(5, saveButton, cancelButton), feedback);
         return form;
     }
 
-    // Places a label above a styled text field
     private VBox formField(String title, String prompt, TextField field) {
-
         Label label = UIComponents.fieldLabel(title);
         label.setLabelFor(field);
-        field.setPromptText(prompt);
-        UIComponents.styleTextField(field);
+        label.setWrapText(true);
+        styleField(field, prompt);
         return new VBox(4, label, field);
     }
 
-    /**
-     * Builds the investment list that tracks all the investment information
-     * and refreshes the chart when the user selects a row
-     */
+    private void styleField(TextField field, String prompt) {
+        UIComponents.styleTextField(field);
+        field.setPromptText(prompt);
+        field.setPrefHeight(32);
+        field.setMinHeight(32);
+        field.setMaxHeight(32);
+    }
 
+    // Builds a purple card for investment statistics
+    private VBox createPurpleCard() {
+        VBox card = UIComponents.createCard();
+        card.setPadding(new Insets(16));
+        card.setSpacing(8);
+        card.setStyle("-fx-background-color: " + Theme.INVESTMENT_BG + ";"
+                + "-fx-background-radius: 16;"
+                + "-fx-border-color: " + Theme.INVESTMENT_BORDER + ";"
+                + "-fx-border-radius: 16;");
+        return card;
+    }
+
+    private void styleValue(Label value, int size, String color) {
+        value.setStyle("-fx-font-size: " + size + "px; -fx-font-weight: bold;"
+                + "-fx-text-fill: " + color + ";");
+        value.setWrapText(true);
+        value.setMinHeight(Label.USE_PREF_SIZE);
+    }
+
+    private VBox statistic(String heading, Label value, int size, String color) {
+        styleValue(value, size, color);
+        Label label = UIComponents.descriptionLabel(heading);
+        label.setMinHeight(Label.USE_PREF_SIZE);
+        VBox section = new VBox(4, label, value);
+        section.setMinHeight(Region.USE_PREF_SIZE);
+        return section;
+    }
+
+    private Region spacer() {
+        Region space = new Region();
+        VBox.setVgrow(space, Priority.ALWAYS);
+        return space;
+    }
+
+    // Displays totals for the active profile
+    private VBox createInvestmentOverview() {
+        VBox card = createPurpleCard();
+        card.setMinHeight(Region.USE_PREF_SIZE);
+
+        Region divider = new Region();
+        divider.setMinHeight(1);
+        divider.setPrefHeight(1);
+        divider.setMaxHeight(1);
+        divider.setStyle("-fx-background-color: " + Theme.INVESTMENT_BORDER + ";");
+
+        card.getChildren().addAll(
+                UIComponents.sectionTitle("Investment Overview"),
+                statistic("Total invested balance", totalInvested, 28, Theme.INVESTMENT),
+                divider, spacer(),
+                statistic("Monthly contributions", monthlyContributions, 19, Theme.TEXT),
+                spacer(),
+                statistic("Active investments", activeInvestments, 19, Theme.TEXT));
+        return card;
+    }
+
+    private void updateOverview() {
+        double contributions = 0;
+        for (Investment investment : controller.getInvestments()) {
+            contributions += investment.getMonthlyContribution();
+        }
+        totalInvested.setText(currency.format(controller.getTotalInvested()));
+        monthlyContributions.setText(currency.format(contributions));
+        activeInvestments.setText(String.valueOf(controller.getInvestments().size()));
+    }
+
+    // Builds the investment list
     private VBox createListCard() {
-
+        investments.getStyleClass().add("investment-table");
         investments.setPlaceholder(new Label("No investments added"));
-        investments.setPrefHeight(170);
-
+        investments.setPrefHeight(150);
+        investments.setMinHeight(120);
+        investments.setFixedCellSize(38);
         investments.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+
         investments.getColumns().add(column("Name", Investment::getLabel));
         investments.getColumns().add(column("Balance", item -> currency.format(item.getBalance())));
-        TableColumn<Investment, String> monthly = column("Monthly Contribution",
+        TableColumn<Investment, String> monthly = column("Monthly",
                 item -> currency.format(item.getMonthlyContribution()));
-        monthly.setMinWidth(133);
+        monthly.setMinWidth(85);
         investments.getColumns().add(monthly);
-        investments.getColumns().add(column("Return",
-                item -> String.format(Locale.US, "%.2f%%", item.getAPYDecimal() * 100)));
-        investments.getColumns().add(column("Period", this::periodText));
+        investments.getColumns().add(column("Return", item ->
+                String.format(Locale.US, "%.2f%%", item.getAPYDecimal() * 100)));
         investments.getColumns().add(actionColumn());
-        investments.getSelectionModel().selectedItemProperty().addListener(
-                (observable,
-                 previous,
-                 selected) -> showProjection(selected)
-        );
 
-        // Building the card for the above investment information table
+        investments.getSelectionModel().selectedItemProperty().addListener(
+                (observable, previous, selected) -> resetProjection(selected));
+
         VBox card = UIComponents.createCard();
+        card.setPadding(new Insets(14));
         card.getChildren().addAll(UIComponents.sectionTitle("Investment List"), investments);
         return card;
     }
 
-    // Creates one text column using the given value from each investment
     private TableColumn<Investment, String> column(String title, Function<Investment, String> value) {
-
         TableColumn<Investment, String> column = new TableColumn<>(title);
-        column.setCellValueFactory(row -> new SimpleStringProperty(value.apply(row.getValue()))
-        );
+        column.setCellValueFactory(row -> new SimpleStringProperty(value.apply(row.getValue())));
         column.setSortable(false);
         return column;
     }
 
-    // Creating the choices (edit or delete) for the 'Actions' column in the investment list
+    // Creates the edit and delete buttons
     private TableColumn<Investment, Void> actionColumn() {
-
         TableColumn<Investment, Void> column = new TableColumn<>("Actions");
-        column.setMinWidth(100);
+        column.setMinWidth(90);
         column.setMaxWidth(110);
         column.setSortable(false);
+
         column.setCellFactory(ignored -> new TableCell<Investment, Void>() {
-            private final Button edit = new Button("Edit");
-            private final Button delete = new Button("Delete");
-            private final HBox buttons = new HBox(4, edit, delete);
+            private final Button edit = new Button();
+            private final Button delete = new Button();
+            private final HBox buttons = new HBox(8, edit, delete);
 
             {
+                edit.setGraphic(IconUtils.edit(Theme.INVESTMENT, 16));
+                delete.setGraphic(IconUtils.delete(Theme.WARNING, 16));
+                edit.getStyleClass().add("investment-edit-button");
+                delete.getStyleClass().add("investment-delete-button");
+                edit.setTooltip(new Tooltip("Edit investment"));
+                delete.setTooltip(new Tooltip("Delete investment"));
+                edit.setAccessibleText("Edit investment");
+                delete.setAccessibleText("Delete investment");
+                buttons.setAlignment(Pos.CENTER);
                 edit.setOnAction(event -> editInvestment(getTableRow().getItem()));
                 delete.setOnAction(event -> deleteInvestment(getTableRow().getItem()));
             }
 
-            // {@inheritDoc}
             @Override
             protected void updateItem(Void item, boolean empty) {
-
                 super.updateItem(item, empty);
-
-                if (empty) {
-                    setGraphic(null);
-                } else {
-                    setGraphic(buttons);
-                }
+                setGraphic(empty ? null : buttons);
             }
         });
         return column;
     }
 
-    // Uses the time period of the current projection, but only if the user has already calculated one
-    private String periodText(Investment investment) {
-
-        List<Double> balances = projections.get(investment.getDatabaseID());
-        return balances == null ? "—" : balances.size() + " years";
-    }
-
-    // Saves form inputs before updating the table or chart
+    // Saves an investment independently of its projection
     private void saveInvestment() {
-
         InvestmentValidator.Result result = validator.validate(nameField.getText(),
-                balanceField.getText(),
-                contributionField.getText(),
-                returnField.getText(),
-                yearsField.getText()
-        );
+                balanceField.getText(), contributionField.getText(), returnField.getText());
 
         if (result.investment() == null) {
-            showFeedback(result.error(), true);
+            showFeedback(feedback, result.error(), true);
             return;
         }
 
         Investment investment = result.investment();
-        List<Double> balances = investment.growthOverTime(result.years());
-        if (!Double.isFinite(balances.getLast())
-                || !Double.isFinite(investment.getMonthlyContribution() * 12 * result.years())) {
-            showFeedback("Please choose a smaller balance, contribution, return, or period.", true);
-            return;
-        }
+        Investment saved;
 
         try {
             if (editing == null) {
-                repository.save(userID, investment);
+                saved = controller.createInvestment(investment.getLabel(), investment.getBalance(),
+                        investment.getAPYDecimal() * 100, investment.getMonthlyContribution());
             } else {
-                investment.setDatabaseID(editing.getDatabaseID());
-                repository.update(investment);
+                controller.updateInvestment(editing, investment.getLabel(), investment.getBalance(),
+                        investment.getAPYDecimal() * 100, investment.getMonthlyContribution());
+                saved = editing;
             }
         } catch (RuntimeException exception) {
-            showFeedback("Could not save the investment. Please retry with the same inputs.", true);
+            showFeedback(feedback, "Could not save the investment. Please retry.", true);
             return;
         }
 
-        projections.put(investment.getDatabaseID(), balances);
-
-        if (editing == null) {
-            investments.getItems().add(investment);
-        } else {
-            investments.getItems().set(investments.getItems().indexOf(editing), investment);
-        }
-
+        refreshInvestments();
         clearForm();
-        investments.getSelectionModel().select(investment);
-        showProjection(investment);
-        showFeedback("Investment saved.", false);
+        investments.getSelectionModel().select(saved);
+        resetProjection(saved);
+        showFeedback(feedback, "Investment saved.", false);
     }
 
-    // Fills the form with the values from the selected account
+    // Fills the form with the selected investment's values
     private void editInvestment(Investment investment) {
+        if (investment == null) return;
 
         editing = investment;
         investments.getSelectionModel().select(investment);
@@ -297,115 +358,219 @@ public class InvestmentView extends ScrollPane {
         contributionField.setText(Double.toString(investment.getMonthlyContribution()));
         returnField.setText(java.math.BigDecimal.valueOf(investment.getAPYDecimal())
                 .movePointRight(2).stripTrailingZeros().toPlainString());
-        List<Double> balances = projections.get(investment.getDatabaseID());
-        yearsField.setText(balances == null ? "" : Integer.toString(balances.size()));
         saveButton.setText("Save Changes");
-        cancelButton.setVisible(true);
+        cancelButton.setText("Cancel Edit");
         feedback.setText("");
     }
 
-    // Confirming the user actually wants to delete an investment before being removed from the database
+    // Confirms deletion before removing an investment
     private void deleteInvestment(Investment investment) {
+        if (investment == null) return;
 
         Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
                 "Delete " + investment.getLabel() + "?", ButtonType.YES, ButtonType.CANCEL);
-
-        if (confirmation.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.YES) {
-            return;
-        }
+        confirmation.setHeaderText("Delete Investment");
+        if (confirmation.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.YES) return;
 
         try {
-            repository.delete(investment);
+            controller.deleteInvestment(investment);
         } catch (RuntimeException exception) {
-            showFeedback("Could not delete the investment.", true);
+            showFeedback(feedback, "Could not delete the investment.", true);
             return;
         }
-        projections.remove(investment.getDatabaseID());
-        investments.getItems().remove(investment);
-        if (editing == investment) {
-            clearForm();
-        }
-        showProjection(investments.getSelectionModel().getSelectedItem());
-        showFeedback("Investment deleted.", false);
+
+        if (editing == investment) clearForm();
+        refreshInvestments();
+        showFeedback(feedback, "Investment deleted.", false);
     }
 
-    // Resets the input fields for the next investment
-    private void clearForm() {
+    // Refreshes the list and automatically selects a single investment
+    private void refreshInvestments() {
+        Investment selected = investments.getSelectionModel().getSelectedItem();
 
+        investments.getItems().setAll(controller.getInvestments());
+
+        if (investments.getItems().size() == 1) {
+            investments.getSelectionModel().selectFirst();
+        } else if (selected != null && investments.getItems().contains(selected)) {
+            investments.getSelectionModel().select(selected);
+        } else {
+            investments.getSelectionModel().clearSelection();
+        }
+
+        investments.refresh();
+        updateOverview();
+        resetProjection(investments.getSelectionModel().getSelectedItem());
+    }
+
+    private void clearForm() {
         editing = null;
         nameField.clear();
         balanceField.clear();
         contributionField.clear();
         returnField.clear();
-        yearsField.clear();
         feedback.setText("");
-        cancelButton.setVisible(false);
-        saveButton.setText("Add Investment");
+        saveButton.setText("+ Add Investment");
+        cancelButton.setText("Clear");
     }
 
-    // Displays feedback after each validation or database operation
-    private void showFeedback(String message, boolean error) {
-
-        feedback.setStyle("-fx-text-fill: " + (error ? "#9C3152" : Theme.DARK) + ";");
-        feedback.setText(message);
+    private void configureFeedback(Label label) {
+        label.setWrapText(true);
+        label.visibleProperty().bind(label.textProperty().isNotEmpty());
+        label.managedProperty().bind(label.visibleProperty());
     }
 
-    // Builds the card that shows the selected account's projection (the actual growth projection chart)
+    private void showFeedback(Label label, String message, boolean error) {
+        String color = label == projectionText ? Theme.MUTED : Theme.INCOME;
+        label.setStyle("-fx-text-fill: " + (error ? Theme.WARNING : color) + "; -fx-font-size: 12px;");
+        label.setText(message);
+    }
+
+    // Builds the growth projection card
     private VBox createProjectionCard() {
-
         yearsAxis.setLabel("Years");
-        chart.getYAxis().setLabel("Balance (USD)");
+        chart.getYAxis().setLabel("Balance ($)");
         ChartUtils.styleLineChart(chart);
-        chart.setStyle(chart.getStyle() + " CHART_COLOR_1: " + Theme.PINK + ";");
-        chart.setPrefHeight(220);
-        chart.setVisible(false);
-        chart.managedProperty().bind(chart.visibleProperty());
-        projectionText.setWrapText(true);
+        chart.getStyleClass().add("investment-chart");
+        chart.setStyle("CHART_COLOR_1: " + Theme.INVESTMENT + ";");
+        chart.setAnimated(false);
+        chart.setLegendVisible(false);
+        chart.setPrefHeight(260);
+        chart.setMinHeight(170);
+        chart.setMaxHeight(Double.MAX_VALUE);
+
+        Label periodLabel = UIComponents.fieldLabel("Time Period (years)");
+        periodLabel.setLabelFor(yearsField);
+        styleField(yearsField, "1–100");
+        yearsField.setPrefWidth(76);
+        yearsField.setMinWidth(65);
+        yearsField.setMaxWidth(85);
+        yearsField.setOnAction(event -> calculateProjection());
+
+        UIComponents.stylePrimaryButton(projectButton, Theme.INVESTMENT);
+        projectButton.setPrefHeight(32);
+        projectButton.setMinHeight(32);
+        projectButton.setOnAction(event -> calculateProjection());
+
+        HBox controls = new HBox(8, yearsField, projectButton);
+        controls.setAlignment(Pos.CENTER_LEFT);
+        configureFeedback(projectionText);
 
         VBox card = UIComponents.createCard();
-        card.getChildren().addAll(projectionTitle, projectionText, chart);
+        card.setPadding(new Insets(14));
+        card.getChildren().addAll(
+                UIComponents.sectionTitle("Growth Projection"),
+                new VBox(4, periodLabel, controls), projectionText, chart,
+                UIComponents.descriptionLabel("Results are estimates and are not financial advice."));
+        VBox.setVgrow(chart, Priority.ALWAYS);
         return card;
     }
 
-    // Showing the selected investments balances and projections after being calculated
-    private void showProjection(Investment investment) {
-
-        chart.getData().clear();
-        chart.setVisible(false);
-        projectionTitle.setText("Growth Projection");
-
+    // Calculates growth for the selected investment
+    private void calculateProjection() {
+        Investment investment = investments.getSelectionModel().getSelectedItem();
         if (investment == null) {
-            projectionText.setText("Select an investment to view its projection.");
+            showFeedback(projectionText, "Select an investment first.", true);
             return;
         }
 
-        projectionTitle.setText("Growth Projection · " + investment.getLabel());
-        List<Double> balances = projections.get(investment.getDatabaseID());
-
-        if (balances == null) {
-            projectionText.setText("Edit this investment and enter a time period to see its projection.");
+        int years;
+        try {
+            years = validator.readYears(yearsField.getText());
+        } catch (IllegalArgumentException exception) {
+            showFeedback(projectionText, exception.getMessage(), true);
             return;
         }
 
-        int years = balances.size();
+        resetProjection(investment);
+        var activeUser = controller.getCurrentUser();
+        showFeedback(projectionText, "Calculating projection...", false);
+
+        controller.projectInvestmentAsync(investment.getBalance(),
+                investment.getAPYDecimal() * 100, investment.getMonthlyContribution(), years,
+                balances -> {
+                    if (controller.getCurrentUser() == activeUser && getScene() != null
+                            && investments.getSelectionModel().getSelectedItem() == investment) {
+                        showProjection(investment, years, balances);
+                    }
+                },
+                error -> {
+                    if (controller.getCurrentUser() == activeUser && getScene() != null) {
+                        showFeedback(projectionText, "Could not calculate the projection.", true);
+                    }
+                }, this);
+    }
+
+    // Displays the calculated growth summary
+    private VBox createGrowthSummary() {
+        VBox card = createPurpleCard();
+        card.setPrefWidth(220);
+        card.setMinWidth(200);
+        card.setMaxWidth(240);
+
+        projectionPeriod.setStyle("-fx-background-color: #392D52;"
+                + "-fx-background-radius: 6; -fx-padding: 5 8 5 8;"
+                + "-fx-font-size: 10px; -fx-font-weight: bold;"
+                + "-fx-text-fill: " + Theme.INVESTMENT + ";");
+
+        card.getChildren().addAll(
+                new VBox(8, UIComponents.sectionTitle("Growth Summary"), projectionPeriod),
+                spacer(), statistic("Estimated Ending Balance", endingBalance, 22, Theme.INVESTMENT),
+                spacer(), statistic("Total Contributions", totalContributions, 22, Theme.INVESTMENT),
+                spacer(), statistic("Estimated Earnings", estimatedEarnings, 22, Theme.INVESTMENT),
+                spacer(), UIComponents.descriptionLabel("Estimated projection only."));
+        return card;
+    }
+
+    // Clears the graph and summary when the selection changes
+    private void resetProjection(Investment investment) {
+        chart.getData().clear();
+        chart.setTitle(null);
+        yearsAxis.setUpperBound(1);
+        yearsAxis.setTickUnit(1);
+        projectionPeriod.setText("NO PROJECTION");
+        endingBalance.setText("—");
+        totalContributions.setText("—");
+        estimatedEarnings.setText("—");
+        yearsField.setDisable(investment == null);
+        projectButton.setDisable(investment == null);
+        showFeedback(projectionText, investment == null
+                ? "Select an investment to view its projection."
+                : "Selected: " + investment.getLabel(), false);
+    }
+
+    // Displays the calculated projection and financial summary
+    private void showProjection(Investment investment, int years, List<Double> balances) {
+        if (balances == null || balances.size() != years
+                || balances.stream().anyMatch(value -> !Double.isFinite(value))) {
+            showFeedback(projectionText, "Please choose smaller projection inputs.", true);
+            return;
+        }
+
         double ending = balances.getLast();
         double contributions = investment.getMonthlyContribution() * 12 * years;
         double earnings = ending - investment.getBalance() - contributions;
 
-        projectionText.setText("Ending balance: " + currency.format(ending)
-                + "   |   Contributions: " + currency.format(contributions)
-                + "   |   Estimated earnings: " + currency.format(earnings)
-                + "\nEstimates based on entered values. This is NOT financial advice.");
+        if (!Double.isFinite(contributions) || !Double.isFinite(earnings)) {
+            showFeedback(projectionText, "The projected values are too large.", true);
+            return;
+        }
+
+        projectionText.setText("");
+        chart.setTitle(investment.getLabel());
+        projectionPeriod.setText(years + "-YEAR PROJECTION");
+        endingBalance.setText(currency.format(ending));
+        totalContributions.setText(currency.format(contributions));
+        estimatedEarnings.setText(currency.format(earnings));
 
         XYChart.Series<Number, Number> series = new XYChart.Series<>();
         series.getData().add(new XYChart.Data<>(0, investment.getBalance()));
-
         for (int year = 1; year <= years; year++) {
             series.getData().add(new XYChart.Data<>(year, balances.get(year - 1)));
         }
         yearsAxis.setUpperBound(years);
         yearsAxis.setTickUnit(Math.max(1, Math.ceil(years / 8.0)));
+        chart.getData().clear();
         chart.getData().add(series);
-        chart.setVisible(true);
     }
 }

@@ -6,12 +6,9 @@ import com.trajectory.app.ui.components.Sidebar;
 import com.trajectory.app.ui.components.Theme;
 
 import javafx.application.Application;
-import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
-import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
@@ -24,9 +21,9 @@ public class TrajectoryUI extends Application {
 
     private final Controller controller = new Controller();
 
+    // Initializes the application
     @Override
     public void start(Stage stage) {
-
         loadFonts();
 
         root = new BorderPane();
@@ -44,27 +41,23 @@ public class TrajectoryUI extends Application {
         stage.setMinHeight(600);
 
         try {
-
             SchemaInitializer.initialize();
-
             showProfiles();
-
             stage.show();
 
         } catch (RuntimeException e) {
-
             Alert alert = new Alert(Alert.AlertType.ERROR);
 
             alert.setTitle("Trajectory");
             alert.setHeaderText("Unable to initialize Trajectory");
             alert.setContentText(e.getMessage());
+
             alert.showAndWait();
         }
     }
 
-    // Loads the custom application fonts.
+    // Loads the fonts used throughout the application
     private void loadFonts() {
-
         String[] weights = {
                 "Regular",
                 "Medium",
@@ -74,17 +67,14 @@ public class TrajectoryUI extends Application {
         };
 
         for (String weight : weights) {
-
             URL font = getClass().getResource(
-                    "/fonts/static/PlusJakartaSans-" + weight + ".ttf"
+                    "/fonts/static/PlusJakartaSans-" +
+                            weight + ".ttf"
             );
 
             if (font != null) {
-
                 Font.loadFont(font.toExternalForm(), 13);
-
             } else {
-
                 System.err.println(
                         "Unable to find font: " + weight
                 );
@@ -92,26 +82,20 @@ public class TrajectoryUI extends Application {
         }
     }
 
-    // Displays the profile selection screen.
+    // Displays the profile selection page
     private void showProfiles() {
-
         controller.clearActiveUser();
 
         ProfileView profileView = new ProfileView(
-
                 controller.getProfiles(),
 
                 user -> {
-
                     controller.loadUser(user.getDatabaseID());
-
                     openDashboard();
                 },
 
                 name -> {
-
                     controller.createProfile(name);
-
                     openDashboard();
                 }
         );
@@ -122,9 +106,8 @@ public class TrajectoryUI extends Application {
         root.setCenter(profileView);
     }
 
-    // Creates the sidebar after a profile is selected.
+    // Creates the sidebar for the active profile
     private void openDashboard() {
-
         sidebar = new Sidebar(
                 controller.getCurrentUser().getName()
         );
@@ -140,9 +123,8 @@ public class TrajectoryUI extends Application {
         showDashboard();
     }
 
-    // Displays the dashboard.
+    // Displays the dashboard page
     private void showDashboard() {
-
         sidebar.selectDashboard();
 
         DashboardView dashboard = new DashboardView(controller);
@@ -154,66 +136,41 @@ public class TrajectoryUI extends Application {
         root.setCenter(dashboard);
     }
 
-    // Displays the budget page.
+    // Displays the budget page
     private void showBudget() {
-
         sidebar.selectBudget();
 
-        showPlaceholder(
-                "Budget Manager",
-                "Budget management features will appear here."
+        BudgetPage budgetPage = new BudgetPage(
+                controller, this::showDashboard
         );
+
+        root.setCenter(budgetPage);
     }
 
-    // Displays the debt page.
+    // Displays the debt page
     private void showDebt() {
-
         sidebar.selectDebt();
 
-        DebtView debtView = new DebtView(controller);
+        DebtView debtView = new DebtView(
+                controller, this::showDashboard
+        );
 
         root.setCenter(debtView);
     }
 
-    // Displays the investment page.
+    // Displays the investments page
     private void showInvestments() {
-
         sidebar.selectInvestment();
 
-        showPlaceholder(
-                "Investment Manager",
-                "Investment management features will appear here."
+        InvestmentView investmentView = new InvestmentView(
+                controller, this::showDashboard
         );
+
+        root.setCenter(investmentView);
     }
 
-    // Displays a temporary page until integration is complete.
-    private void showPlaceholder(
-            String heading, String description) {
-
-        Label title = new Label(heading);
-
-        title.setStyle(
-                "-fx-font-size: 28px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: " + Theme.TEXT + ";"
-        );
-
-        Label subtitle = new Label(description);
-
-        subtitle.setStyle(
-                "-fx-font-size: 14px;" +
-                        "-fx-text-fill: " + Theme.MUTED + ";"
-        );
-
-        VBox content = new VBox(15, title, subtitle);
-
-        content.setPadding(new Insets(25));
-
-        root.setCenter(content);
-    }
-
+    // Launches the application
     public static void main(String[] args) {
-
         launch(args);
     }
 }

@@ -94,7 +94,7 @@ public class DebtProjection extends HBox {
         return card;
     }
 
-    // Creates the purple payoff summary card
+    // Creates the pink payoff summary card
     private VBox createSummaryCard() {
         VBox card = UIComponents.createCard();
 
@@ -107,10 +107,10 @@ public class DebtProjection extends HBox {
 
         card.setStyle(
                 "-fx-background-color: " +
-                        Theme.INVESTMENT_BG + ";" +
+                        Theme.DEBT_BG + ";" +
                         "-fx-background-radius: 16;" +
                         "-fx-border-color: " +
-                        Theme.INVESTMENT_BORDER + ";" +
+                        Theme.DEBT_BORDER + ";" +
                         "-fx-border-radius: 16;"
         );
 
@@ -119,9 +119,9 @@ public class DebtProjection extends HBox {
         currentPlan.setPadding(new Insets(5, 9, 5, 9));
 
         currentPlan.setStyle(
-                "-fx-background-color: #43345F;" +
+                "-fx-background-color: " + Theme.SELECTED_PINK + ";" +
                         "-fx-background-radius: 6;" +
-                        "-fx-text-fill: " + Theme.INVESTMENT + ";" +
+                        "-fx-text-fill: " + Theme.DEBT + ";" +
                         "-fx-font-size: 10px;" +
                         "-fx-font-weight: bold;"
         );
@@ -155,7 +155,7 @@ public class DebtProjection extends HBox {
         value.setStyle(
                 "-fx-font-size: 22px;" +
                         "-fx-font-weight: bold;" +
-                        "-fx-text-fill: " + Theme.INVESTMENT + ";"
+                        "-fx-text-fill: " + Theme.DEBT + ";"
         );
 
         return new VBox(3, title, value);

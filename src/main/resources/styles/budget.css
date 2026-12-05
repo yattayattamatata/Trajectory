@@ -1,0 +1,205 @@
+
+/* Budget tables */
+.budget-table {
+    -fx-background-color: #1E1C2D;
+    -fx-background-radius: 10;
+    -fx-border-color: #373145;
+    -fx-border-radius: 10;
+    -fx-padding: 1;
+    -fx-table-cell-border-color: transparent;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.budget-table .column-header-background {
+    -fx-background-color: #292638;
+    -fx-background-radius: 9 9 0 0;
+}
+
+.budget-table .column-header,
+.budget-table .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-size: 36px;
+}
+
+.budget-table .column-header .label {
+    -fx-text-fill: #A9A0BA;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 0 12 0 12;
+}
+
+.budget-table .table-row-cell {
+    -fx-background-color: #1E1C2D;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent transparent #373145 transparent;
+}
+
+.budget-table .table-row-cell:odd {
+    -fx-background-color: #211F30;
+}
+
+.budget-table .table-cell {
+    -fx-text-fill: #F8F5FF;
+    -fx-font-size: 12px;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 0 12 0 12;
+    -fx-border-color: transparent;
+}
+
+.budget-table .table-row-cell:filled:hover {
+    -fx-background-color: #292638;
+}
+
+.budget-table .table-row-cell:empty {
+    -fx-background-color: #1E1C2D;
+    -fx-border-color: transparent;
+}
+
+.budget-table .placeholder .label {
+    -fx-text-fill: #A9A0BA;
+    -fx-font-size: 12px;
+}
+
+.budget-table .virtual-flow .corner {
+    -fx-background-color: #1E1C2D;
+}
+
+/* Dropdown menus */
+.budget-combo {
+    -fx-background-color: #171623;
+    -fx-background-radius: 8;
+    -fx-border-color: #373145;
+    -fx-border-radius: 8;
+    -fx-pref-height: 32px;
+    -fx-min-height: 32px;
+    -fx-font-size: 13px;
+    -fx-cursor: hand;
+}
+
+.budget-combo:focused {
+    -fx-border-color: #45DDE0;
+}
+
+.budget-combo .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #F8F5FF;
+    -fx-padding: 5 10 5 10;
+}
+
+.budget-combo .arrow-button {
+    -fx-background-color: transparent;
+}
+
+.budget-combo .arrow {
+    -fx-background-color: #A9A0BA;
+}
+
+.budget-combo .combo-box-popup .list-view {
+    -fx-background-color: #1E1C2D;
+    -fx-border-color: #373145;
+    -fx-background-insets: 0;
+    -fx-padding: 4;
+}
+
+.budget-combo .combo-box-popup .list-cell {
+    -fx-background-color: #1E1C2D;
+    -fx-text-fill: #F8F5FF;
+    -fx-padding: 8 10 8 10;
+}
+
+.budget-combo .combo-box-popup .list-cell:hover,
+.budget-combo .combo-box-popup .list-cell:selected {
+    -fx-background-color: #18383F;
+    -fx-text-fill: #45DDE0;
+}
+
+/* Budget usage progress bar */
+.budget-progress {
+    -fx-pref-height: 8px;
+    -fx-min-height: 8px;
+    -fx-max-height: 8px;
+}
+
+.budget-progress .track {
+    -fx-background-color: #373145;
+    -fx-background-radius: 10;
+    -fx-background-insets: 0;
+}
+
+.budget-progress .bar {
+    -fx-background-color: #45DDE0;
+    -fx-background-radius: 10;
+    -fx-background-insets: 0;
+    -fx-padding: 4;
+}
+
+/* Table and dropdown scrollbars */
+.budget-table .scroll-bar,
+.budget-combo .scroll-bar {
+    -fx-background-color: transparent;
+}
+
+.budget-table .scroll-bar .track,
+.budget-combo .scroll-bar .track {
+    -fx-background-color: transparent;
+}
+
+.budget-table .scroll-bar .thumb,
+.budget-combo .scroll-bar .thumb {
+    -fx-background-color: #51485F;
+    -fx-background-radius: 8;
+}
+
+.budget-table .scroll-bar .thumb:hover,
+.budget-combo .scroll-bar .thumb:hover {
+    -fx-background-color: #A9A0BA;
+}
+
+.budget-table .scroll-bar .increment-button,
+.budget-table .scroll-bar .decrement-button,
+.budget-combo .scroll-bar .increment-button,
+.budget-combo .scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+}
+
+/* Edit and delete action buttons */
+.budget-edit-button {
+    -fx-background-color: #18383F;
+    -fx-background-radius: 6;
+    -fx-padding: 5 7 5 7;
+    -fx-cursor: hand;
+}
+
+.budget-edit-button:hover {
+    -fx-background-color: #28545C;
+}
+
+.budget-delete-button {
+    -fx-background-color: #48232D;
+    -fx-background-radius: 6;
+    -fx-padding: 5 7 5 7;
+    -fx-cursor: hand;
+}
+
+.budget-delete-button:hover {
+    -fx-background-color: #733640;
+}
+
+/* Highlight the entry being edited */
+.budget-table .table-row-cell:filled.budget-editing,
+.budget-table .table-row-cell:filled.budget-editing:hover {
+    -fx-background-color: #18383F;
+    -fx-border-color: transparent transparent transparent #45DDE0;
+    -fx-border-width: 0 0 0 3;
+}
+
+/* Highlight the entry pending deletion */
+.budget-table .table-row-cell:filled.budget-deleting,
+.budget-table .table-row-cell:filled.budget-deleting:hover {
+    -fx-background-color: #48232D;
+    -fx-border-color: transparent transparent transparent #FF747F;
+    -fx-border-width: 0 0 0 3;
+}
