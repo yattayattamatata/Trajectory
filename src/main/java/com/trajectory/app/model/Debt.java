@@ -1,5 +1,7 @@
 package com.trajectory.app.model;
 import java.util.ArrayList;
+import com.trajectory.app.validation.Validator;
+
 
 /**
  * Debt class that represents a single debt or loan.
@@ -9,9 +11,7 @@ public class Debt {
     private double balance, // Principal amount owed on debt.
                    aprDecimal, // APR as a decimal (5% = 0.05).
                    minimumPayment; // Minimum required monthly payment from lender.
-
     private String label; // Title for this debt.
-
     private int databaseID = 0; // Object's database ID, default is 0, set once added to SQLite. Nothing else should change this.
 
 
@@ -119,16 +119,16 @@ public class Debt {
     }
 
     /**
-     * Method to project repayment timeline. Returns impossible if the payment is not more than the interest accrued.
+     * Method to project repayment timeline. Returns impossiblePaymentTooLow if the payment is not more than the interest accrued, and impossibleExceedsMaximum if the payment would take longer than the maximum projection period.
      * @param monthlyPayment Amount paid towards debt.
-     * @return DebtPayoffResult object that contains whether it is possible to payoff the debt, and if it is, it contains how long and what the cost of the debt is
+     * @return DebtPayoffResult object that contains whether it is possible to payoff the debt, and if it is, it contains how long and what the cost of the debt is.
      */
     public DebtPayoffResult projectPayoffTimeline(double monthlyPayment){
 
         double startingInterest = calculateMonthlyInterest();
 
         if (monthlyPayment <= startingInterest) { // If the monthly payment is less than or equal to the starting interest, then the balance would never get smaller.
-            return DebtPayoffResult.impossible();
+            return DebtPayoffResult.impossiblePaymentTooLow();
         }
 
         double runningBalance = balance; // Holds the balance that is paid down month to month.
@@ -136,7 +136,7 @@ public class Debt {
         ArrayList<Double> monthlyBalances = new ArrayList<Double>(); // List of doubles that show monthly balance over time.
         int monthsUntilPayoff = 0; // Running total months needed to pay off debt.
 
-        while (runningBalance > 0){
+        while (runningBalance > 0 && monthsUntilPayoff < Validator.MAX_PROJECTION_MONTHS){
             double interestAccrued = runningBalance * (aprDecimal / 12); // Interest this month.
             totalInterestPaid += interestAccrued; // Add this interest to tracker.
 
@@ -147,6 +147,10 @@ public class Debt {
             }
             monthlyBalances.add(runningBalance); // Add the new remaining balance to the list.
             monthsUntilPayoff++; // Add a month to the running total.
+        }
+
+        if (runningBalance > 0.0){
+            return DebtPayoffResult.impossibleExceedsMaximum();
         }
 
         return DebtPayoffResult.possible(monthsUntilPayoff, totalInterestPaid, monthlyBalances); // When debt repayment fully calculated create a Result object that reflects this debt's details.
