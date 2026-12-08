@@ -1,42 +1,83 @@
 package com.trajectory.app.data;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 
-/**
- * repository classes should use this class instead of
- * opening their own database connections manually.
- */
+
+
 public final class DatabaseManager {
 
+    // Folder that contains Trajectory's database
+
+    private static final Path DATABASE_FOLDER =
+            Paths.get(
+                    System.getProperty("user.home"),
+                    ".trajectory"
+            );
+
+    // Full path to the SQLite file
+
+    private static final Path DATABASE_FILE =
+            DATABASE_FOLDER.resolve("trajectory.db");
+
+    // JDBC connection string used by the SQLite JDBC driver
+
     private static final String DATABASE_URL =
-            "jdbc:sqlite:trajectory.db";
+            "jdbc:sqlite:"
+                    + DATABASE_FILE.toAbsolutePath();
 
     /**
-     * Private constructor prevents creation of DatabaseManager objects
+     * Utility class; objects of DatabaseManager are not needed.
      */
     private DatabaseManager() {
     }
 
-    /**
-     * Opens and returns a connection to the SQLite database.
-     *
-     * @return open SQLite database connection
-     * @throws SQLException if connection cannot be opened
-     */
-    public static Connection getConnection() throws SQLException {
+
+    public static Connection getConnection()
+            throws SQLException {
+
+        /*
+         * Create ~/.trajectory if it does not already exist
+         */
+        try {
+            Files.createDirectories(DATABASE_FOLDER);
+        } catch (IOException e) {
+            throw new SQLException(
+                    "Unable to create Trajectory database folder.",
+                    e
+            );
+        }
 
         Connection connection =
                 DriverManager.getConnection(DATABASE_URL);
 
-        // SQLite foreign key enforcement must be enabled
-        // for each database connection.
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("PRAGMA foreign_keys = ON");
+        try (Statement statement =
+                     connection.createStatement()) {
+
+            statement.execute(
+                    "PRAGMA foreign_keys = ON"
+            );
+
+
+            statement.execute(
+                    "PRAGMA busy_timeout = 5000"
+            );
         }
 
         return connection;
+    }
+
+    /**
+     * debugging or displaying where the
+     * database is stored.
+     */
+    public static Path getDatabasePath() {
+        return DATABASE_FILE.toAbsolutePath();
     }
 }

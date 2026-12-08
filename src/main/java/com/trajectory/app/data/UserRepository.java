@@ -10,47 +10,34 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * UserRepository handles database operations involving User objects.
+ * Handles persistent storage of User profiles.
+ *
  */
 public class UserRepository {
 
-    /**
-     * Saves a new User to SQLite.
-     *
-     * After SQLite generates the user_id, that ID is placed
-     * into the User object's databaseID field.
-     *
-     * @param user User to save
-     */
-    public void save(User user) {
+    private final DebtRepository debtRepository =
+            new DebtRepository();
 
-        String sql = """
-                INSERT INTO users (name)
-                VALUES (?)
-                """;
+    private final InvestmentRepository investmentRepository =
+            new InvestmentRepository();
+
+    private final BudgetRepository budgetRepository =
+            new BudgetRepository();
+
+    /**
+     * Saves one new User.
+     */
+    public void save(
+            User user
+    ) {
 
         try (Connection connection =
-                     DatabaseManager.getConnection();
+                     DatabaseManager.getConnection()) {
 
-             PreparedStatement statement =
-                     connection.prepareStatement(
-                             sql,
-                             Statement.RETURN_GENERATED_KEYS
-                     )) {
-
-            statement.setString(1, user.getName());
-
-            statement.executeUpdate();
-
-            /*
-             * Retrieve the automatically generated SQLite ID.
-             */
-            try (ResultSet keys = statement.getGeneratedKeys()) {
-
-                if (keys.next()) {
-                    user.setDatabaseID(keys.getInt(1));
-                }
-            }
+            insertUser(
+                    connection,
+                    user
+            );
 
         } catch (SQLException e) {
 
@@ -62,46 +49,114 @@ public class UserRepository {
     }
 
     /**
-     * Finds one user using the database ID.
-     *
-     * This loads only the basic User information.
-     * Use loadFullProfile() to also load debts,
-     * investments, and budgets.
-     *
-     * @param userID database user ID
-     * @return User or null if not found
+     * Internal method used when a transaction already has an open Connection
      */
-    public User findByID(int userID) {
+    private void insertUser(
+            Connection connection,
+            User user
+    ) throws SQLException {
 
         String sql = """
-                SELECT user_id, name
-                FROM users
-                WHERE user_id = ?
+                INSERT INTO users (name)
+                VALUES (?);
                 """;
 
-        try (Connection connection =
-                     DatabaseManager.getConnection();
+        try (PreparedStatement statement =
+                     connection.prepareStatement(
+                             sql,
+                             Statement.RETURN_GENERATED_KEYS
+                     )) {
 
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+            statement.setString(
+                    1,
+                    user.getName()
+            );
 
-            statement.setInt(1, userID);
+            statement.executeUpdate();
 
-            try (ResultSet results =
-                         statement.executeQuery()) {
+            try (ResultSet keys =
+                         statement.getGeneratedKeys()) {
 
-                if (results.next()) {
-
-                    User user =
-                            new User(results.getString("name"));
+                if (keys.next()) {
 
                     user.setDatabaseID(
-                            results.getInt("user_id")
+                            keys.getInt(1)
                     );
-
-                    return user;
                 }
             }
+        }
+    }
+
+    /**
+     * Updates the basic User row
+     */
+    public void update(
+            User user
+    ) {
+
+        try (Connection connection =
+                     DatabaseManager.getConnection()) {
+
+            updateUser(
+                    connection,
+                    user
+            );
+
+        } catch (SQLException e) {
+
+            throw new RuntimeException(
+                    "Unable to update user.",
+                    e
+            );
+        }
+    }
+
+    /**
+     * Internal User update.
+     */
+    private void updateUser(
+            Connection connection,
+            User user
+    ) throws SQLException {
+
+        String sql = """
+                UPDATE users
+                SET name = ?
+                WHERE user_id = ?;
+                """;
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setString(
+                    1,
+                    user.getName()
+            );
+
+            statement.setInt(
+                    2,
+                    user.getDatabaseID()
+            );
+
+            statement.executeUpdate();
+        }
+    }
+
+    /**
+     * Loads one basic User row.
+     *
+     */
+    public User findByID(
+            int userID
+    ) {
+
+        try (Connection connection =
+                     DatabaseManager.getConnection()) {
+
+            return findByID(
+                    connection,
+                    userID
+            );
 
         } catch (SQLException e) {
 
@@ -110,44 +165,103 @@ public class UserRepository {
                     e
             );
         }
+    }
+
+    /**
+     * Internal version that uses an existing Connection.
+     */
+    private User findByID(
+            Connection connection,
+            int userID
+    ) throws SQLException {
+
+        String sql = """
+                SELECT
+                    user_id,
+                    name
+                FROM users
+                WHERE user_id = ?;
+                """;
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setInt(
+                    1,
+                    userID
+            );
+
+            try (ResultSet results =
+                         statement.executeQuery()) {
+
+                if (results.next()) {
+
+                    User user =
+                            new User(
+                                    results.getString(
+                                            "name"
+                                    )
+                            );
+
+                    user.setDatabaseID(
+                            results.getInt(
+                                    "user_id"
+                            )
+                    );
+
+                    return user;
+                }
+            }
+        }
 
         return null;
     }
 
     /**
-     * Returns every saved profile.
-     *
-     * Useful for a profile-selection screen.
+     * Loads all saved profiles.
      */
     public List<User> findAll() {
 
         String sql = """
-                SELECT user_id, name
+                SELECT
+                    user_id,
+                    name
                 FROM users
-                ORDER BY name
+                ORDER BY name, user_id;
                 """;
 
-        ArrayList<User> users = new ArrayList<>();
+        ArrayList<User> users =
+                new ArrayList<>();
 
-        try (Connection connection =
-                     DatabaseManager.getConnection();
+        try (
+                Connection connection =
+                        DatabaseManager.getConnection();
 
-             PreparedStatement statement =
-                     connection.prepareStatement(sql);
+                PreparedStatement statement =
+                        connection.prepareStatement(sql);
 
-             ResultSet results =
-                     statement.executeQuery()) {
+                ResultSet results =
+                        statement.executeQuery()
+        ) {
 
             while (results.next()) {
 
                 User user =
-                        new User(results.getString("name"));
+                        new User(
+                                results.getString(
+                                        "name"
+                                )
+                        );
 
                 user.setDatabaseID(
-                        results.getInt("user_id")
+                        results.getInt(
+                                "user_id"
+                        )
                 );
 
-                users.add(user);
+                users.add(
+                        user
+                );
             }
 
         } catch (SQLException e) {
@@ -161,29 +275,22 @@ public class UserRepository {
         return users;
     }
 
-    /**
-     * Deletes a User.
-     *
-     * Because our foreign keys use ON DELETE CASCADE,
-     * deleting the User also deletes the User's:
-     *
-     * debts
-     * investments
-     * budgets
-     * budget entries
-     */
-    public void delete(User user) {
+    public void delete(
+            User user
+    ) {
 
         String sql = """
                 DELETE FROM users
-                WHERE user_id = ?
+                WHERE user_id = ?;
                 """;
 
-        try (Connection connection =
-                     DatabaseManager.getConnection();
+        try (
+                Connection connection =
+                        DatabaseManager.getConnection();
 
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+                PreparedStatement statement =
+                        connection.prepareStatement(sql)
+        ) {
 
             statement.setInt(
                     1,
@@ -191,6 +298,8 @@ public class UserRepository {
             );
 
             statement.executeUpdate();
+
+            user.setDatabaseID(0);
 
         } catch (SQLException e) {
 
@@ -201,68 +310,193 @@ public class UserRepository {
         }
     }
 
+
+    public User loadFullProfile(
+            int userID
+    ) {
+
+        try (Connection connection =
+                     DatabaseManager.getConnection()) {
+
+            /*
+             * First load the basic user.
+             */
+            User user =
+                    findByID(
+                            connection,
+                            userID
+                    );
+
+            if (user == null) {
+                return null;
+            }
+
+            /*
+             * Restore Debts.
+             */
+            List<Debt> debts =
+                    debtRepository.findByUserID(
+                            connection,
+                            userID
+                    );
+
+            for (Debt debt :
+                    debts) {
+
+                user.addDebt(
+                        debt
+                );
+            }
+
+            /*
+             * Restore Investments.
+             */
+            List<Investment> investments =
+                    investmentRepository.findByUserID(
+                            connection,
+                            userID
+                    );
+
+            for (Investment investment :
+                    investments) {
+
+                user.addInvestment(
+                        investment
+                );
+            }
+
+            /*
+             * Restore Budgets.
+             *
+             * BudgetRepository also restores each
+             * BudgetEntry.
+             */
+            List<Budget> budgets =
+                    budgetRepository.findByUserID(
+                            connection,
+                            userID
+                    );
+
+            for (Budget budget :
+                    budgets) {
+
+                user.addBudget(
+                        budget
+                );
+            }
+
+            return user;
+
+        } catch (SQLException e) {
+
+            throw new RuntimeException(
+                    "Unable to load complete profile.",
+                    e
+            );
+        }
+    }
+
     /**
-     * Loads the complete financial profile for a User.
+     * SAVE PROFILE
      *
-     * This method:
-     *
-     * 1. Loads the User
-     * 2. Loads all Debts
-     * 3. Loads all Investments
-     * 4. Loads all Budgets and their BudgetEntries
-     *
-     * @param userID database ID of User
-     * @return completely reconstructed User object
      */
-    public User loadFullProfile(int userID) {
+    public void saveFullProfile(
+            User user
+    ) {
 
-        User user = findByID(userID);
+        Connection connection = null;
 
-        // User does not exist.
-        if (user == null) {
-            return null;
+        try {
+
+            connection =
+                    DatabaseManager.getConnection();
+
+            /*
+             * Prevent partial profile saves.
+             */
+            connection.setAutoCommit(false);
+
+            /*
+             * databaseID == 0 means this User has
+             * never been saved.
+             */
+            if (user.getDatabaseID() == 0) {
+
+                insertUser(
+                        connection,
+                        user
+                );
+
+            } else {
+
+                updateUser(
+                        connection,
+                        user
+                );
+            }
+
+            int userID =
+                    user.getDatabaseID();
+
+            /*
+             * Synchronize the financial records with
+             * the current User object.
+             */
+            debtRepository.replaceAllForUser(
+                    connection,
+                    userID,
+                    user.getDebts()
+            );
+
+            investmentRepository.replaceAllForUser(
+                    connection,
+                    userID,
+                    user.getInvestments()
+            );
+
+            budgetRepository.replaceAllForUser(
+                    connection,
+                    userID,
+                    user.getBudgets()
+            );
+
+            /*
+             * Everything succeeded.
+             */
+            connection.commit();
+
+        } catch (SQLException e) {
+
+            /*
+             * If anything failed, undo the entire save.
+             */
+            if (connection != null) {
+
+                try {
+                    connection.rollback();
+
+                } catch (SQLException rollbackError) {
+
+                    e.addSuppressed(
+                            rollbackError
+                    );
+                }
+            }
+
+            throw new RuntimeException(
+                    "Unable to save complete profile.",
+                    e
+            );
+
+        } finally {
+
+            if (connection != null) {
+
+                try {
+                    connection.close();
+                } catch (SQLException ignored) {
+                }
+            }
         }
-
-        DebtRepository debtRepository =
-                new DebtRepository();
-
-        InvestmentRepository investmentRepository =
-                new InvestmentRepository();
-
-        BudgetRepository budgetRepository =
-                new BudgetRepository();
-
-        /*
-         * Load each debt and put it back into
-         * the User object's listOfDebts.
-         */
-        for (Debt debt :
-                debtRepository.findByUserID(userID)) {
-
-            user.addDebt(debt);
-        }
-
-        /*
-         * Restore investments.
-         */
-        for (Investment investment :
-                investmentRepository.findByUserID(userID)) {
-
-            user.addInvestment(investment);
-        }
-
-        /*
-         * Restore budgets.
-         *
-         * BudgetRepository also restores each Budget's
-         * BudgetEntry objects.
-         */
-        for (Budget budget :
-                budgetRepository.findByUserID(userID)) {
-
-            user.addBudget(budget);
-        }
-
-        return user;
     }
 }
