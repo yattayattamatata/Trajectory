@@ -239,3 +239,75 @@
 .investment-chart .chart-legend-item-symbol {
     -fx-background-color: #B49AFF;
 }
+
+
+/* ==============================
+   PROJECTION DROPDOWN
+   ============================== */
+
+.combo-box {
+    -fx-background-color: #211D30;
+    -fx-background-radius: 8;
+    -fx-border-color: #51436B;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-cursor: hand;
+}
+
+.combo-box:hover,
+.combo-box:focused {
+    -fx-border-color: #B49AFF;
+}
+
+.combo-box > .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #F8F5FF;
+    -fx-font-size: 12px;
+    -fx-padding: 5 8 5 8;
+}
+
+/* Dropdown arrow */
+
+.combo-box .arrow-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0 10 0 5;
+}
+
+.combo-box .arrow {
+    -fx-background-color: #B49AFF;
+}
+
+/* Dropdown popup */
+
+.combo-box-popup > .list-view {
+    -fx-background-color: #252033;
+    -fx-background-radius: 8;
+    -fx-border-color: #51436B;
+    -fx-border-radius: 8;
+    -fx-padding: 4;
+    -fx-effect: dropshadow(
+            gaussian, rgba(0, 0, 0, 0.35), 12, 0, 0, 4
+    );
+}
+
+.combo-box-popup .list-cell {
+    -fx-background-color: transparent;
+    -fx-background-radius: 5;
+    -fx-text-fill: #F8F5FF;
+    -fx-font-size: 12px;
+    -fx-padding: 9 12 9 12;
+}
+
+.combo-box-popup .list-cell:filled:hover {
+    -fx-background-color: #392D52;
+    -fx-text-fill: #D8C9FF;
+}
+
+.combo-box-popup .list-cell:filled:selected {
+    -fx-background-color: #493867;
+    -fx-text-fill: #D8C9FF;
+}
+
+.combo-box:disabled {
+    -fx-opacity: 0.45;
+}

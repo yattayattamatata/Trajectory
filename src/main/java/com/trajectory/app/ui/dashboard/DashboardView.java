@@ -1,7 +1,8 @@
-package com.trajectory.app.ui;
+package com.trajectory.app.ui.dashboard;
 
 import com.trajectory.app.controller.Controller;
 import com.trajectory.app.model.User;
+import com.trajectory.app.ui.BaseView;
 import com.trajectory.app.ui.components.Theme;
 import com.trajectory.app.ui.components.UIComponents;
 

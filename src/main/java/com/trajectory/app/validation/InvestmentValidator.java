@@ -2,11 +2,10 @@
 package com.trajectory.app.validation;
 
 import com.trajectory.app.model.Investment;
-import com.trajectory.app.model.Limits;
 
 import java.math.BigDecimal;
 
-// Validates investment details and growth projection inputs
+// Validates investment details using the shared Validator.
 public class InvestmentValidator {
 
     /**
@@ -21,17 +20,25 @@ public class InvestmentValidator {
     public Result validate(String name, String balanceText,
                            String contributionText, String returnText) {
 
-        if (name.isBlank()) {
-            return new Result(null, 0, "Enter an investment name.");
-        }
-
         try {
-            double balance = readNumber(balanceText, "Current Balance", true);
-            double contribution = readNumber(contributionText, "Monthly Contribution", true);
-            double returnRate = readNumber(returnText, "Expected Return Rate", false);
+            checkValidation(Validator.validateName(
+                    "Investment name", name));
+
+            double balance = readMoney(
+                    balanceText, "Current Balance");
+
+            double contribution = readMoney(
+                    contributionText, "Monthly Contribution");
+
+            checkValidation(Validator.validateRate(
+                    "Expected Return Rate", returnText));
+
+            double returnRate =
+                    Double.parseDouble(returnText.strip());
 
             Investment investment = new Investment(
-                    balance, returnRate / 100, contribution, name.strip());
+                    balance, returnRate / 100,
+                    contribution, name.strip());
 
             return new Result(investment, 0, "");
 
@@ -54,7 +61,8 @@ public class InvestmentValidator {
                            String contributionText, String returnText,
                            String yearsText) {
 
-        Result result = validate(name, balanceText, contributionText, returnText);
+        Result result = validate(
+                name, balanceText, contributionText, returnText);
 
         if (result.investment() == null) {
             return result;
@@ -62,6 +70,7 @@ public class InvestmentValidator {
 
         try {
             int years = readYears(yearsText);
+
             return new Result(result.investment(), years, "");
 
         } catch (IllegalArgumentException exception) {
@@ -69,30 +78,20 @@ public class InvestmentValidator {
         }
     }
 
-    // Reads a nonnegative number and checks the cents for dollar amounts
-    private double readNumber(String text, String field, boolean dollars) {
+    // Uses the shared Validator and preserves monetary precision checks.
+    private double readMoney(String text, String field) {
 
-        BigDecimal value;
+        checkValidation(Validator.validateMoney(field, text));
 
-        try {
-            value = new BigDecimal(text.strip());
-        } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(field + " needs a valid number.");
-        }
-
+        BigDecimal value = new BigDecimal(text.strip());
         double number = value.doubleValue();
 
-        if (!Double.isFinite(number) || value.signum() < 0) {
-            throw new IllegalArgumentException(
-                    field + " must be zero or a positive number.");
-        }
-
-        if (dollars && value.stripTrailingZeros().scale() > 2) {
+        if (value.stripTrailingZeros().scale() > 2) {
             throw new IllegalArgumentException(
                     field + " can have at most two decimal places.");
         }
 
-        if (dollars && BigDecimal.valueOf(number).compareTo(value) != 0) {
+        if (BigDecimal.valueOf(number).compareTo(value) != 0) {
             throw new IllegalArgumentException(
                     field + " is too large to save exactly.");
         }
@@ -101,31 +100,24 @@ public class InvestmentValidator {
     }
 
     /**
-     * Validates the projection period independently of the investment.
-     * The period must be between 1 and 100 years per the Trajectory SRS.
+     * Validates the projection period using the shared Validator.
      *
      * @param text projection period entered by the user
-     * @return years the validated projection period in whole years
+     * @return the validated projection period in whole years
      */
     public int readYears(String text) {
 
-        int years;
+        checkValidation(Validator.validateTimePeriod(
+                "Projection years", text, TimeCategory.YEAR));
 
-        try {
-            years = Integer.parseInt(text.strip());
-        } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(
-                    "Enter a whole number of years from 1 to "
-                            + Limits.MAX_PROJECTION_YEARS + ".");
+        return Integer.parseInt(text.strip());
+    }
+
+    // Converts a validation error into an exception.
+    private void checkValidation(String error) {
+        if (error != null) {
+            throw new IllegalArgumentException(error);
         }
-
-        if (years < 1 || years > Limits.MAX_PROJECTION_YEARS) {
-            throw new IllegalArgumentException(
-                    "Enter a whole number of years from 1 to "
-                            + Limits.MAX_PROJECTION_YEARS + ".");
-        }
-
-        return years;
     }
 
     /**

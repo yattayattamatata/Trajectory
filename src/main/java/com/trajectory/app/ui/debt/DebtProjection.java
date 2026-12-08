@@ -1,8 +1,9 @@
-package com.trajectory.app.ui;
+
+package com.trajectory.app.ui.debt;
 
 import com.trajectory.app.model.Debt;
 import com.trajectory.app.model.DebtPayoffResult;
-import com.trajectory.app.model.Limits;
+import com.trajectory.app.validation.Validator;
 import com.trajectory.app.ui.components.Theme;
 import com.trajectory.app.ui.components.UIComponents;
 
@@ -13,6 +14,7 @@ import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
@@ -28,6 +30,7 @@ public class DebtProjection extends HBox {
             new LineChart<>(xAxis, yAxis);
 
     private final Label payoffDate = new Label("--");
+    private final Label payoffDuration = new Label("--");
     private final Label totalInterest = new Label("--");
     private final Label totalPaid = new Label("--");
     private final Label message = new Label();
@@ -103,7 +106,8 @@ public class DebtProjection extends HBox {
         card.setMaxWidth(260);
 
         card.setPadding(new Insets(16));
-        card.setSpacing(12);
+        card.setSpacing(8);
+        card.setMaxHeight(Double.MAX_VALUE);
 
         card.setStyle(
                 "-fx-background-color: " +
@@ -119,31 +123,57 @@ public class DebtProjection extends HBox {
         currentPlan.setPadding(new Insets(5, 9, 5, 9));
 
         currentPlan.setStyle(
-                "-fx-background-color: " + Theme.SELECTED_PINK + ";" +
+                "-fx-background-color: " +
+                        Theme.SELECTED_PINK + ";" +
                         "-fx-background-radius: 6;" +
                         "-fx-text-fill: " + Theme.DEBT + ";" +
                         "-fx-font-size: 10px;" +
                         "-fx-font-weight: bold;"
         );
 
-        card.getChildren().addAll(
+        Label disclaimer = UIComponents.descriptionLabel(
+                "Estimated projection only. Not financial advice."
+        );
+
+        disclaimer.setWrapText(true);
+        disclaimer.setMinHeight(Region.USE_PREF_SIZE);
+
+        VBox heading = new VBox(
+                8,
                 UIComponents.sectionTitle("Payoff Summary"),
-                currentPlan,
+                currentPlan
+        );
+
+        card.getChildren().addAll(
+                heading,
+                spacer(),
                 createSummaryValue(
                         "Estimated Payoff Date", payoffDate
                 ),
+                spacer(),
+                createSummaryValue(
+                        "Estimated Payoff Duration", payoffDuration
+                ),
+                spacer(),
                 createSummaryValue(
                         "Total Interest Paid", totalInterest
                 ),
+                spacer(),
                 createSummaryValue(
                         "Total Amount Paid", totalPaid
                 ),
-                UIComponents.descriptionLabel(
-                        "Estimated projection only."
-                )
+                spacer(),
+                disclaimer
         );
 
         return card;
+    }
+
+    // Distributes available vertical space between statistics
+    private Region spacer() {
+        Region space = new Region();
+        VBox.setVgrow(space, Priority.ALWAYS);
+        return space;
     }
 
     // Creates a label and its corresponding financial value
@@ -151,6 +181,8 @@ public class DebtProjection extends HBox {
             String heading, Label value) {
 
         Label title = UIComponents.descriptionLabel(heading);
+        title.setWrapText(true);
+        title.setMinHeight(Region.USE_PREF_SIZE);
 
         value.setStyle(
                 "-fx-font-size: 22px;" +
@@ -158,7 +190,12 @@ public class DebtProjection extends HBox {
                         "-fx-text-fill: " + Theme.DEBT + ";"
         );
 
-        return new VBox(3, title, value);
+        value.setMinHeight(Region.USE_PREF_SIZE);
+
+        VBox section = new VBox(3, title, value);
+        section.setMinHeight(Region.USE_PREF_SIZE);
+
+        return section;
     }
 
     // Displays the results returned by the debt model
@@ -169,7 +206,9 @@ public class DebtProjection extends HBox {
 
         chart.setTitle(debt.getLabel());
 
-        if (!result.isPossible()) {
+        if (result.getPayoffStatus() ==
+                DebtPayoffResult.PayoffStatus.PAYMENT_TOO_LOW) {
+
             message.setText(
                     "The monthly payment must exceed " +
                             "the monthly interest to pay off this debt."
@@ -178,16 +217,19 @@ public class DebtProjection extends HBox {
             return;
         }
 
-        int months = result.getMonthsToPayoff();
+        if (result.getPayoffStatus() ==
+                DebtPayoffResult.PayoffStatus.EXCEEDS_MAXIMUM) {
 
-        if (months > Limits.MAX_PROJECTION_MONTHS) {
             message.setText(
                     "The payoff period exceeds " +
-                            Limits.MAX_PROJECTION_YEARS + " years."
+                            Validator.MAX_PROJECTION_YEARS +
+                            " years."
             );
 
             return;
         }
+
+        int months = result.getMonthsToPayoff();
 
         boolean useMonths = months <= 12;
 
@@ -231,6 +273,10 @@ public class DebtProjection extends HBox {
                 date.format(
                         DateTimeFormatter.ofPattern("MMM yyyy")
                 )
+        );
+
+        payoffDuration.setText(
+                months + (months == 1 ? " month" : " months")
         );
 
         totalInterest.setText(
@@ -280,6 +326,7 @@ public class DebtProjection extends HBox {
         xAxis.setTickUnit(2);
 
         payoffDate.setText("--");
+        payoffDuration.setText("--");
         totalInterest.setText("--");
         totalPaid.setText("--");
 

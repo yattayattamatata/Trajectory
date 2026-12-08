@@ -1,4 +1,4 @@
-package com.trajectory.app.ui;
+package com.trajectory.app.ui.budget;
 
 import com.trajectory.app.controller.Controller;
 import com.trajectory.app.model.Budget;

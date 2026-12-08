@@ -1,8 +1,10 @@
-package com.trajectory.app.ui;
+
+package com.trajectory.app.ui.investment;
 
 import com.trajectory.app.controller.Controller;
 import com.trajectory.app.model.Investment;
 import com.trajectory.app.ui.components.ChartUtils;
+import com.trajectory.app.ui.components.ConfirmationDialog;
 import com.trajectory.app.ui.components.IconUtils;
 import com.trajectory.app.ui.components.Theme;
 import com.trajectory.app.ui.components.UIComponents;
@@ -46,10 +48,12 @@ public class InvestmentView extends ScrollPane {
     private final Label activeInvestments = new Label();
 
     // Growth projection
-    private final TextField yearsField = new TextField();
+    private final TextField periodField = new TextField();
+    private final ComboBox<String> periodUnit = new ComboBox<>();
     private final Button projectButton = new Button("Project Growth");
-    private final NumberAxis yearsAxis = new NumberAxis(0, 1, 1);
-    private final LineChart<Number, Number> chart = new LineChart<>(yearsAxis, new NumberAxis());
+    private final NumberAxis timeAxis = new NumberAxis(0, 1, 1);
+    private final LineChart<Number, Number> chart =
+            new LineChart<>(timeAxis, new NumberAxis());
     private final Label projectionText = new Label();
 
     // Growth summary
@@ -250,16 +254,21 @@ public class InvestmentView extends ScrollPane {
         investments.setPrefHeight(150);
         investments.setMinHeight(120);
         investments.setFixedCellSize(38);
-        investments.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        investments.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
         investments.getColumns().add(column("Name", Investment::getLabel));
-        investments.getColumns().add(column("Balance", item -> currency.format(item.getBalance())));
+        investments.getColumns().add(column("Balance",
+                item -> currency.format(item.getBalance())));
+
         TableColumn<Investment, String> monthly = column("Monthly",
                 item -> currency.format(item.getMonthlyContribution()));
         monthly.setMinWidth(85);
         investments.getColumns().add(monthly);
+
         investments.getColumns().add(column("Return", item ->
                 String.format(Locale.US, "%.2f%%", item.getAPYDecimal() * 100)));
+
         investments.getColumns().add(actionColumn());
 
         investments.getSelectionModel().selectedItemProperty().addListener(
@@ -267,13 +276,17 @@ public class InvestmentView extends ScrollPane {
 
         VBox card = UIComponents.createCard();
         card.setPadding(new Insets(14));
-        card.getChildren().addAll(UIComponents.sectionTitle("Investment List"), investments);
+        card.getChildren().addAll(
+                UIComponents.sectionTitle("Investment List"), investments);
         return card;
     }
 
-    private TableColumn<Investment, String> column(String title, Function<Investment, String> value) {
+    private TableColumn<Investment, String> column(
+            String title, Function<Investment, String> value) {
+
         TableColumn<Investment, String> column = new TableColumn<>(title);
-        column.setCellValueFactory(row -> new SimpleStringProperty(value.apply(row.getValue())));
+        column.setCellValueFactory(
+                row -> new SimpleStringProperty(value.apply(row.getValue())));
         column.setSortable(false);
         return column;
     }
@@ -315,8 +328,9 @@ public class InvestmentView extends ScrollPane {
 
     // Saves an investment independently of its projection
     private void saveInvestment() {
-        InvestmentValidator.Result result = validator.validate(nameField.getText(),
-                balanceField.getText(), contributionField.getText(), returnField.getText());
+        InvestmentValidator.Result result = validator.validate(
+                nameField.getText(), balanceField.getText(),
+                contributionField.getText(), returnField.getText());
 
         if (result.investment() == null) {
             showFeedback(feedback, result.error(), true);
@@ -328,15 +342,23 @@ public class InvestmentView extends ScrollPane {
 
         try {
             if (editing == null) {
-                saved = controller.createInvestment(investment.getLabel(), investment.getBalance(),
-                        investment.getAPYDecimal() * 100, investment.getMonthlyContribution());
+                saved = controller.createInvestment(
+                        investment.getLabel(),
+                        investment.getBalance(),
+                        investment.getAPYDecimal() * 100,
+                        investment.getMonthlyContribution());
             } else {
-                controller.updateInvestment(editing, investment.getLabel(), investment.getBalance(),
-                        investment.getAPYDecimal() * 100, investment.getMonthlyContribution());
+                controller.updateInvestment(
+                        editing,
+                        investment.getLabel(),
+                        investment.getBalance(),
+                        investment.getAPYDecimal() * 100,
+                        investment.getMonthlyContribution());
                 saved = editing;
             }
         } catch (RuntimeException exception) {
-            showFeedback(feedback, "Could not save the investment. Please retry.", true);
+            showFeedback(feedback,
+                    "Could not save the investment. Please retry.", true);
             return;
         }
 
@@ -355,22 +377,25 @@ public class InvestmentView extends ScrollPane {
         investments.getSelectionModel().select(investment);
         nameField.setText(investment.getLabel());
         balanceField.setText(Double.toString(investment.getBalance()));
-        contributionField.setText(Double.toString(investment.getMonthlyContribution()));
-        returnField.setText(java.math.BigDecimal.valueOf(investment.getAPYDecimal())
-                .movePointRight(2).stripTrailingZeros().toPlainString());
+        contributionField.setText(
+                Double.toString(investment.getMonthlyContribution()));
+        returnField.setText(
+                java.math.BigDecimal.valueOf(investment.getAPYDecimal())
+                        .movePointRight(2).stripTrailingZeros().toPlainString());
+
         saveButton.setText("Save Changes");
         cancelButton.setText("Cancel Edit");
         feedback.setText("");
     }
 
-    // Confirms deletion before removing an investment
+    // Uses the shared confirmation dialog before deleting an investment
     private void deleteInvestment(Investment investment) {
         if (investment == null) return;
 
-        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
-                "Delete " + investment.getLabel() + "?", ButtonType.YES, ButtonType.CANCEL);
-        confirmation.setHeaderText("Delete Investment");
-        if (confirmation.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.YES) return;
+        boolean confirmed = ConfirmationDialog.confirmDelete(
+                this, "Delete Investment", investment.getLabel());
+
+        if (!confirmed) return;
 
         try {
             controller.deleteInvestment(investment);
@@ -380,6 +405,7 @@ public class InvestmentView extends ScrollPane {
         }
 
         if (editing == investment) clearForm();
+
         refreshInvestments();
         showFeedback(feedback, "Investment deleted.", false);
     }
@@ -422,13 +448,16 @@ public class InvestmentView extends ScrollPane {
 
     private void showFeedback(Label label, String message, boolean error) {
         String color = label == projectionText ? Theme.MUTED : Theme.INCOME;
-        label.setStyle("-fx-text-fill: " + (error ? Theme.WARNING : color) + "; -fx-font-size: 12px;");
+
+        label.setStyle("-fx-text-fill: "
+                + (error ? Theme.WARNING : color)
+                + "; -fx-font-size: 12px;");
         label.setText(message);
     }
 
     // Builds the growth projection card
     private VBox createProjectionCard() {
-        yearsAxis.setLabel("Years");
+        timeAxis.setLabel("Years");
         chart.getYAxis().setLabel("Balance ($)");
         ChartUtils.styleLineChart(chart);
         chart.getStyleClass().add("investment-chart");
@@ -439,66 +468,123 @@ public class InvestmentView extends ScrollPane {
         chart.setMinHeight(170);
         chart.setMaxHeight(Double.MAX_VALUE);
 
-        Label periodLabel = UIComponents.fieldLabel("Time Period (years)");
-        periodLabel.setLabelFor(yearsField);
-        styleField(yearsField, "1–100");
-        yearsField.setPrefWidth(76);
-        yearsField.setMinWidth(65);
-        yearsField.setMaxWidth(85);
-        yearsField.setOnAction(event -> calculateProjection());
+        Label periodLabel = UIComponents.fieldLabel("Time Period");
+        periodLabel.setLabelFor(periodField);
+
+        styleField(periodField, "1–100");
+        periodField.setPrefWidth(76);
+        periodField.setMinWidth(65);
+        periodField.setMaxWidth(85);
+        periodField.setOnAction(event -> calculateProjection());
+
+        // Allows the user to choose months or years
+        periodUnit.getItems().addAll("Years", "Months");
+        periodUnit.setValue("Years");
+        periodUnit.setPrefWidth(95);
+        periodUnit.setMinHeight(32);
+        periodUnit.setPrefHeight(32);
+        periodUnit.setMaxHeight(32);
+
+        periodUnit.setStyle(
+                "-fx-background-color: " + Theme.BG + ";"
+                        + "-fx-background-radius: 8;"
+                        + "-fx-border-color: " + Theme.INVESTMENT_BORDER + ";"
+                        + "-fx-border-radius: 8;");
+
+        periodUnit.setButtonCell(new ListCell<String>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty ? null : item);
+                setStyle("-fx-text-fill: " + Theme.TEXT + ";");
+            }
+        });
+
+        periodUnit.setOnAction(event -> {
+            periodField.clear();
+            periodField.setPromptText(
+                    "Months".equals(periodUnit.getValue()) ? "12–1200" : "1–100");
+
+            resetProjection(investments.getSelectionModel().getSelectedItem());
+        });
 
         UIComponents.stylePrimaryButton(projectButton, Theme.INVESTMENT);
         projectButton.setPrefHeight(32);
         projectButton.setMinHeight(32);
         projectButton.setOnAction(event -> calculateProjection());
 
-        HBox controls = new HBox(8, yearsField, projectButton);
+        HBox controls = new HBox(8, periodField, periodUnit, projectButton);
         controls.setAlignment(Pos.CENTER_LEFT);
+
         configureFeedback(projectionText);
 
         VBox card = UIComponents.createCard();
         card.setPadding(new Insets(14));
         card.getChildren().addAll(
                 UIComponents.sectionTitle("Growth Projection"),
-                new VBox(4, periodLabel, controls), projectionText, chart,
-                UIComponents.descriptionLabel("Results are estimates and are not financial advice."));
+                new VBox(4, periodLabel, controls),
+                projectionText, chart,
+                UIComponents.descriptionLabel(
+                        "Results are estimates and are not financial advice."));
+
         VBox.setVgrow(chart, Priority.ALWAYS);
         return card;
     }
 
-    // Calculates growth for the selected investment
+    // Requests the investment projection from the controller
     private void calculateProjection() {
         Investment investment = investments.getSelectionModel().getSelectedItem();
+
         if (investment == null) {
             showFeedback(projectionText, "Select an investment first.", true);
             return;
         }
 
-        int years;
+        boolean useMonths = "Months".equals(periodUnit.getValue());
+        int period;
+
+        resetProjection(investment);
+
         try {
-            years = validator.readYears(yearsField.getText());
-        } catch (IllegalArgumentException exception) {
-            showFeedback(projectionText, exception.getMessage(), true);
+            period = Integer.parseInt(periodField.getText().strip());
+        } catch (NumberFormatException exception) {
+            showFeedback(projectionText, useMonths
+                    ? "Enter a whole number from 12 to 1200 months."
+                    : "Enter a whole number from 1 to 100 years.", true);
             return;
         }
 
-        resetProjection(investment);
         var activeUser = controller.getCurrentUser();
+
         showFeedback(projectionText, "Calculating projection...", false);
 
-        controller.projectInvestmentAsync(investment.getBalance(),
-                investment.getAPYDecimal() * 100, investment.getMonthlyContribution(), years,
-                balances -> {
-                    if (controller.getCurrentUser() == activeUser && getScene() != null
-                            && investments.getSelectionModel().getSelectedItem() == investment) {
-                        showProjection(investment, years, balances);
+        controller.calculateInvestmentProjectionAsync(
+                investment.getBalance(),
+                investment.getAPYDecimal() * 100,
+                investment.getMonthlyContribution(),
+                period,
+                useMonths,
+                result -> {
+                    if (controller.getCurrentUser() == activeUser
+                            && getScene() != null
+                            && investments.getSelectionModel().getSelectedItem()
+                            == investment) {
+
+                        showProjection(investment, result, useMonths);
                     }
                 },
                 error -> {
-                    if (controller.getCurrentUser() == activeUser && getScene() != null) {
-                        showFeedback(projectionText, "Could not calculate the projection.", true);
+                    if (controller.getCurrentUser() == activeUser
+                            && getScene() != null) {
+
+                        String message = error instanceof IllegalArgumentException
+                                ? error.getMessage()
+                                : "Could not calculate the projection.";
+
+                        showFeedback(projectionText, message, true);
                     }
-                }, this);
+                },
+                this);
     }
 
     // Displays the calculated growth summary
@@ -514,11 +600,20 @@ public class InvestmentView extends ScrollPane {
                 + "-fx-text-fill: " + Theme.INVESTMENT + ";");
 
         card.getChildren().addAll(
-                new VBox(8, UIComponents.sectionTitle("Growth Summary"), projectionPeriod),
-                spacer(), statistic("Estimated Ending Balance", endingBalance, 22, Theme.INVESTMENT),
-                spacer(), statistic("Total Contributions", totalContributions, 22, Theme.INVESTMENT),
-                spacer(), statistic("Estimated Earnings", estimatedEarnings, 22, Theme.INVESTMENT),
-                spacer(), UIComponents.descriptionLabel("Estimated projection only."));
+                new VBox(8, UIComponents.sectionTitle("Growth Summary"),
+                        projectionPeriod),
+                spacer(),
+                statistic("Estimated Ending Balance",
+                        endingBalance, 22, Theme.INVESTMENT),
+                spacer(),
+                statistic("Total Contributions",
+                        totalContributions, 22, Theme.INVESTMENT),
+                spacer(),
+                statistic("Estimated Earnings",
+                        estimatedEarnings, 22, Theme.INVESTMENT),
+                spacer(),
+                UIComponents.descriptionLabel(
+                        "Estimated projection only. Not financial advice."));
         return card;
     }
 
@@ -526,50 +621,81 @@ public class InvestmentView extends ScrollPane {
     private void resetProjection(Investment investment) {
         chart.getData().clear();
         chart.setTitle(null);
-        yearsAxis.setUpperBound(1);
-        yearsAxis.setTickUnit(1);
+
+        boolean useMonths = "Months".equals(periodUnit.getValue());
+
+        timeAxis.setLabel(useMonths ? "Months" : "Years");
+        timeAxis.setUpperBound(useMonths ? 12 : 1);
+        timeAxis.setTickUnit(useMonths ? 3 : 1);
+
         projectionPeriod.setText("NO PROJECTION");
         endingBalance.setText("—");
         totalContributions.setText("—");
         estimatedEarnings.setText("—");
-        yearsField.setDisable(investment == null);
+
+        periodField.setDisable(investment == null);
+        periodUnit.setDisable(investment == null);
         projectButton.setDisable(investment == null);
+
         showFeedback(projectionText, investment == null
                 ? "Select an investment to view its projection."
                 : "Selected: " + investment.getLabel(), false);
     }
 
-    // Displays the calculated projection and financial summary
-    private void showProjection(Investment investment, int years, List<Double> balances) {
-        if (balances == null || balances.size() != years
+    // Displays the results calculated by the investment model
+    private void showProjection(
+            Investment investment,
+            Controller.InvestmentProjection result,
+            boolean useMonths) {
+
+        List<Double> balances = result.balances();
+        int months = result.months();
+
+        // The model returns annual balances and the final partial period
+        int expectedPoints = (int) Math.ceil(months / 12.0);
+
+        if (balances == null || balances.size() != expectedPoints
                 || balances.stream().anyMatch(value -> !Double.isFinite(value))) {
-            showFeedback(projectionText, "Please choose smaller projection inputs.", true);
-            return;
-        }
 
-        double ending = balances.getLast();
-        double contributions = investment.getMonthlyContribution() * 12 * years;
-        double earnings = ending - investment.getBalance() - contributions;
-
-        if (!Double.isFinite(contributions) || !Double.isFinite(earnings)) {
-            showFeedback(projectionText, "The projected values are too large.", true);
+            showFeedback(projectionText,
+                    "Could not display the calculated projection.", true);
             return;
         }
 
         projectionText.setText("");
         chart.setTitle(investment.getLabel());
-        projectionPeriod.setText(years + "-YEAR PROJECTION");
-        endingBalance.setText(currency.format(ending));
-        totalContributions.setText(currency.format(contributions));
-        estimatedEarnings.setText(currency.format(earnings));
 
+        projectionPeriod.setText(useMonths
+                ? months + "-MONTH PROJECTION"
+                : (months / 12) + "-YEAR PROJECTION");
+
+        endingBalance.setText(currency.format(result.endingBalance()));
+        totalContributions.setText(currency.format(result.totalContributions()));
+        estimatedEarnings.setText(currency.format(result.estimatedEarnings()));
+
+        // Displays the starting balance followed by the calculated balances
         XYChart.Series<Number, Number> series = new XYChart.Series<>();
-        series.getData().add(new XYChart.Data<>(0, investment.getBalance()));
-        for (int year = 1; year <= years; year++) {
-            series.getData().add(new XYChart.Data<>(year, balances.get(year - 1)));
+
+        series.getData().add(
+                new XYChart.Data<>(0, result.startingBalance()));
+
+        for (int i = 0; i < balances.size(); i++) {
+            int elapsedMonths = Math.min((i + 1) * 12, months);
+
+            double elapsedTime = useMonths
+                    ? elapsedMonths
+                    : elapsedMonths / 12.0;
+
+            series.getData().add(
+                    new XYChart.Data<>(elapsedTime, balances.get(i)));
         }
-        yearsAxis.setUpperBound(years);
-        yearsAxis.setTickUnit(Math.max(1, Math.ceil(years / 8.0)));
+
+        double duration = useMonths ? months : months / 12.0;
+
+        timeAxis.setLabel(useMonths ? "Months" : "Years");
+        timeAxis.setUpperBound(duration);
+        timeAxis.setTickUnit(Math.max(1, Math.ceil(duration / 8.0)));
+
         chart.getData().clear();
         chart.getData().add(series);
     }

@@ -1,10 +1,10 @@
 
-package com.trajectory.app.ui;
+package com.trajectory.app.ui.debt;
 
 import com.trajectory.app.controller.Controller;
 import com.trajectory.app.model.Debt;
 import com.trajectory.app.model.DebtPayoffResult;
-import com.trajectory.app.model.Limits;
+import com.trajectory.app.validation.Validator;
 import com.trajectory.app.ui.components.IconUtils;
 import com.trajectory.app.ui.components.Theme;
 import com.trajectory.app.ui.components.UIComponents;
@@ -197,18 +197,20 @@ public class DebtTable extends VBox {
     }
 
     private String getPayoffDate(DebtPayoffResult result) {
-        if (!result.isPossible()) {
-            return "Not possible";
+
+        if (result.getPayoffStatus() ==
+                DebtPayoffResult.PayoffStatus.PAYMENT_TOO_LOW) {
+            return "Payment too low";
         }
 
-        int months = result.getMonthsToPayoff();
-
-        if (months > Limits.MAX_PROJECTION_MONTHS) {
-            return "Over " + Limits.MAX_PROJECTION_MONTHS / 12
+        if (result.getPayoffStatus() ==
+                DebtPayoffResult.PayoffStatus.EXCEEDS_MAXIMUM) {
+            return "Over " + Validator.MAX_PROJECTION_YEARS
                     + " years";
         }
 
-        return LocalDate.now().plusMonths(months)
+        return LocalDate.now()
+                .plusMonths(result.getMonthsToPayoff())
                 .format(DateTimeFormatter.ofPattern("MMM yyyy"));
     }
 

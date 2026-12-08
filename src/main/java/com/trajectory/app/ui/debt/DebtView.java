@@ -1,8 +1,11 @@
-package com.trajectory.app.ui;
+
+package com.trajectory.app.ui.debt;
 
 import com.trajectory.app.controller.Controller;
 import com.trajectory.app.model.Debt;
 import com.trajectory.app.model.DebtPayoffResult;
+import com.trajectory.app.ui.BaseView;
+import com.trajectory.app.ui.components.ConfirmationDialog;
 import com.trajectory.app.ui.components.Theme;
 import com.trajectory.app.ui.components.UIComponents;
 
@@ -105,54 +108,69 @@ public class DebtView extends BaseView {
         setCenter(scroll);
     }
 
+    // Displays debt totals for the active profile
     private VBox createDebtOverview() {
         VBox card = UIComponents.createCard();
         card.setPadding(new Insets(16));
-        card.setSpacing(10);
+        card.setSpacing(8);
+        card.setMinHeight(Region.USE_PREF_SIZE);
 
         card.setStyle("-fx-background-color: " + Theme.DEBT_BG + ";" +
                 "-fx-background-radius: 16;" +
                 "-fx-border-color: " + Theme.DEBT_BORDER + ";" +
                 "-fx-border-radius: 16;");
 
-        totalDebt.setStyle("-fx-font-size: 28px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: " + Theme.DEBT + ";");
-
-        VBox balanceSection = new VBox(3,
-                UIComponents.descriptionLabel("Total outstanding debt"),
-                totalDebt);
-
-        VBox paymentSection = createOverviewValue(
-                "Monthly payments", monthlyPayments);
-
-        VBox countSection = createOverviewValue(
-                "Active debts", activeDebts);
-
-        HBox statistics = new HBox(12, paymentSection, countSection);
-        HBox.setHgrow(paymentSection, Priority.ALWAYS);
-        HBox.setHgrow(countSection, Priority.ALWAYS);
-
-        Region topSpace = new Region();
-        Region bottomSpace = new Region();
-
-        VBox.setVgrow(topSpace, Priority.ALWAYS);
-        VBox.setVgrow(bottomSpace, Priority.ALWAYS);
+        Region divider = new Region();
+        divider.setMinHeight(1);
+        divider.setPrefHeight(1);
+        divider.setMaxHeight(1);
+        divider.setStyle(
+                "-fx-background-color: " + Theme.DEBT_BORDER + ";");
 
         card.getChildren().addAll(
                 UIComponents.sectionTitle("Debt Overview"),
-                topSpace, balanceSection, bottomSpace, statistics);
+                createOverviewValue(
+                        "Total outstanding debt",
+                        totalDebt, 28, Theme.DEBT),
+                divider,
+                spacer(),
+                createOverviewValue(
+                        "Monthly payments",
+                        monthlyPayments, 19, Theme.TEXT),
+                spacer(),
+                createOverviewValue(
+                        "Active debts",
+                        activeDebts, 19, Theme.TEXT)
+        );
 
         return card;
     }
 
-    private VBox createOverviewValue(String heading, Label value) {
-        value.setStyle("-fx-font-size: 15px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: " + Theme.TEXT + ";");
+    // Creates a financial statistic with its heading
+    private VBox createOverviewValue(
+            String heading, Label value, int size, String color) {
 
-        return new VBox(4,
-                UIComponents.descriptionLabel(heading), value);
+        value.setStyle("-fx-font-size: " + size + "px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-text-fill: " + color + ";");
+
+        value.setWrapText(true);
+        value.setMinHeight(Label.USE_PREF_SIZE);
+
+        Label label = UIComponents.descriptionLabel(heading);
+        label.setMinHeight(Label.USE_PREF_SIZE);
+
+        VBox section = new VBox(4, label, value);
+        section.setMinHeight(Region.USE_PREF_SIZE);
+
+        return section;
+    }
+
+    // Distributes available vertical space
+    private Region spacer() {
+        Region space = new Region();
+        VBox.setVgrow(space, Priority.ALWAYS);
+        return space;
     }
 
     private void updateOverview() {
@@ -199,7 +217,10 @@ public class DebtView extends BaseView {
         });
     }
 
+    // Saves a new or existing debt through the controller
     private void saveDebt() {
+        form.clearFeedback();
+
         try {
             String name = form.getDebtName();
             double balance = Double.parseDouble(form.getBalance());
@@ -219,30 +240,32 @@ public class DebtView extends BaseView {
 
             clearForm();
             refreshDebts(savedDebt);
+            form.showSuccess("Debt saved.");
 
         } catch (NumberFormatException e) {
-            showError("Please enter valid numeric amounts.");
+            form.showError("Please enter valid numeric amounts.");
         } catch (RuntimeException e) {
-            showError(e.getMessage());
+            form.showError(e.getMessage());
         }
     }
 
+    // Uses the shared confirmation dialog before deleting a debt
     private void deleteDebt(Debt debt) {
-        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
-                "Delete " + debt.getLabel() + "?",
-                ButtonType.YES, ButtonType.NO);
+        if (debt == null) return;
 
-        confirmation.setHeaderText("Delete Debt");
+        boolean confirmed = ConfirmationDialog.confirmDelete(
+                this, "Delete Debt", debt.getLabel());
 
-        if (confirmation.showAndWait().orElse(ButtonType.NO)
-                == ButtonType.YES) {
-            try {
-                controller.deleteDebt(debt);
-                clearForm();
-                refreshDebts();
-            } catch (RuntimeException e) {
-                showError(e.getMessage());
-            }
+        if (!confirmed) return;
+
+        try {
+            controller.deleteDebt(debt);
+            clearForm();
+            refreshDebts();
+            form.showSuccess("Debt deleted.");
+
+        } catch (RuntimeException e) {
+            form.showError(e.getMessage());
         }
     }
 
@@ -306,13 +329,5 @@ public class DebtView extends BaseView {
     private void clearForm() {
         editingDebt = null;
         form.clearForm();
-    }
-
-    private void showError(String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Debt Manager");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
     }
 }

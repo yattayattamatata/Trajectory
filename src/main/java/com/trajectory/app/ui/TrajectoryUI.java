@@ -2,9 +2,14 @@ package com.trajectory.app.ui;
 
 import com.trajectory.app.controller.Controller;
 import com.trajectory.app.data.SchemaInitializer;
+import com.trajectory.app.ui.budget.BudgetPage;
 import com.trajectory.app.ui.components.Sidebar;
 import com.trajectory.app.ui.components.Theme;
 
+import com.trajectory.app.ui.dashboard.DashboardView;
+import com.trajectory.app.ui.debt.DebtView;
+import com.trajectory.app.ui.investment.InvestmentView;
+import com.trajectory.app.ui.profile.ProfileView;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;

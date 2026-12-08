@@ -1,7 +1,7 @@
 
-package com.trajectory.app.ui;
+package com.trajectory.app.ui.dashboard;
 
-import com.trajectory.app.model.Debt;
+import com.trajectory.app.model.Investment;
 import com.trajectory.app.model.User;
 import com.trajectory.app.ui.components.IconUtils;
 import com.trajectory.app.ui.components.Theme;
@@ -13,56 +13,56 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.*;
 
-public class DashboardDebt extends VBox {
+public class DashboardInvestment extends VBox {
 
-    private final Button viewButton = new Button("Manage Debts  →");
+    private final Button viewButton =
+            new Button("Manage Investments  →");
 
-    public DashboardDebt(User user) {
-        double totalDebt = user.getTotalDebt();
-        double monthlyPayments = 0;
-        int activeDebts = 0;
+    public DashboardInvestment(User user) {
+        double totalInvested = user.getTotalInvested();
+        double monthlyContributions = 0;
+        int investmentCount = user.getInvestments().size();
 
-        for (Debt debt : user.getDebts()) {
-            if (debt.getBalance() > 0) {
-                monthlyPayments += debt.getMinimumPayment();
-                activeDebts++;
-            }
+        for (Investment investment : user.getInvestments()) {
+            monthlyContributions += investment.getMonthlyContribution();
         }
 
         VBox card = UIComponents.createCard();
         card.setSpacing(6);
         card.setPadding(new Insets(14));
 
-        card.setStyle("-fx-background-color: " + Theme.DEBT_BG + ";" +
+        card.setStyle("-fx-background-color: " + Theme.INVESTMENT_BG + ";" +
                 "-fx-background-radius: 16;" +
-                "-fx-border-color: " + Theme.DEBT_BORDER + ";" +
+                "-fx-border-color: " + Theme.INVESTMENT_BORDER + ";" +
                 "-fx-border-radius: 16;");
 
         Label balance = new Label(
-                UIComponents.formatMoney(totalDebt));
+                UIComponents.formatMoney(totalInvested));
 
         balance.setStyle("-fx-font-size: 26px;" +
                 "-fx-font-weight: bold;" +
-                "-fx-text-fill: " + Theme.DEBT + ";");
+                "-fx-text-fill: " + Theme.INVESTMENT + ";");
 
         VBox balanceSection = new VBox(1,
-                UIComponents.descriptionLabel("Total outstanding debt"),
+                UIComponents.descriptionLabel("Current investment balance"),
                 balance);
 
-        VBox paymentSection = UIComponents.createStatistic(
-                "Monthly payments",
-                UIComponents.formatMoney(monthlyPayments));
+        VBox contributionSection = UIComponents.createStatistic(
+                "Monthly contributions",
+                UIComponents.formatMoney(monthlyContributions));
 
         VBox countSection = UIComponents.createStatistic(
-                "Active debts",
-                String.valueOf(activeDebts));
+                "Investment accounts",
+                String.valueOf(investmentCount));
 
-        HBox statistics = new HBox(16, paymentSection, countSection);
+        HBox statistics = new HBox(
+                16, contributionSection, countSection);
 
-        HBox.setHgrow(paymentSection, Priority.ALWAYS);
+        HBox.setHgrow(contributionSection, Priority.ALWAYS);
         HBox.setHgrow(countSection, Priority.ALWAYS);
 
-        UIComponents.stylePrimaryButton(viewButton, Theme.DEBT);
+        UIComponents.stylePrimaryButton(
+                viewButton, Theme.INVESTMENT);
 
         viewButton.setMaxWidth(Double.MAX_VALUE);
         viewButton.setPrefHeight(30);
@@ -82,17 +82,16 @@ public class DashboardDebt extends VBox {
     }
 
     private HBox createHeader() {
-        Label title = UIComponents.sectionTitle("Debt Summary");
+        Label title = UIComponents.sectionTitle("Investment Summary");
 
         StackPane icon = new StackPane(
-                IconUtils.debt(Theme.DEBT, 18));
+                IconUtils.investment(Theme.INVESTMENT, 18));
 
         icon.setMinSize(26, 26);
         icon.setPrefSize(26, 26);
         icon.setMaxSize(26, 26);
 
-        icon.setStyle("-fx-background-color: " +
-                Theme.SELECTED_PINK + ";" +
+        icon.setStyle("-fx-background-color: #43345F;" +
                 "-fx-background-radius: 7;");
 
         Region spacer = new Region();
@@ -104,7 +103,7 @@ public class DashboardDebt extends VBox {
         return header;
     }
 
-    public void setDebtAction(Runnable action) {
+    public void setInvestmentAction(Runnable action) {
         viewButton.setOnAction(e -> action.run());
     }
 }

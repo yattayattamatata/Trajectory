@@ -1,9 +1,11 @@
-package com.trajectory.app.ui;
+
+package com.trajectory.app.ui.budget;
 
 import com.trajectory.app.controller.Controller;
 import com.trajectory.app.model.Budget;
 import com.trajectory.app.model.BudgetCategory;
 import com.trajectory.app.model.BudgetEntry;
+import com.trajectory.app.ui.components.ConfirmationDialog;
 import com.trajectory.app.ui.components.IconUtils;
 import com.trajectory.app.ui.components.Theme;
 import com.trajectory.app.ui.components.UIComponents;
@@ -457,6 +459,7 @@ public class BudgetWorkspace extends HBox {
                 : "Entry saved successfully.", false);
     }
 
+    // Uses the shared confirmation dialog before deleting an entry
     private void deleteEntry(BudgetEntry entry) {
         if (entry == null) return;
 
@@ -466,15 +469,8 @@ public class BudgetWorkspace extends HBox {
         deleting = entry;
         refreshHighlights();
 
-        Alert confirmation = new Alert(
-                Alert.AlertType.CONFIRMATION,
-                "Delete " + entry.getDisplayDescription() + "?",
-                ButtonType.YES, ButtonType.CANCEL);
-
-        confirmation.setHeaderText("Delete Entry");
-
-        boolean confirmed = confirmation.showAndWait()
-                .orElse(ButtonType.CANCEL) == ButtonType.YES;
+        boolean confirmed = ConfirmationDialog.confirmDelete(
+                this, "Delete Entry", entry.getDisplayDescription());
 
         deleting = null;
 

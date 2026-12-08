@@ -1,5 +1,5 @@
 
-package com.trajectory.app.ui;
+package com.trajectory.app.ui.dashboard;
 
 import com.trajectory.app.model.Budget;
 import com.trajectory.app.model.User;

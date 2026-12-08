@@ -1,4 +1,4 @@
-package com.trajectory.app.ui;
+package com.trajectory.app.ui.profile;
 
 import com.trajectory.app.model.User;
 import com.trajectory.app.ui.components.IconUtils;

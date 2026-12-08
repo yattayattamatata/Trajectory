@@ -1,13 +1,15 @@
 
-package com.trajectory.app.ui;
+package com.trajectory.app.ui.debt;
 
 import com.trajectory.app.model.Debt;
+import com.trajectory.app.ui.components.Theme;
 import com.trajectory.app.ui.components.UIComponents;
 
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.text.DecimalFormat;
@@ -24,6 +26,8 @@ public class DebtForm extends VBox {
     private final Button saveButton = new Button("+ Add Debt");
     private final Button clearButton = new Button("Clear");
 
+    private final Label feedback = new Label();
+
     private final Label heading =
             UIComponents.sectionTitle("Add Debt");
 
@@ -34,9 +38,10 @@ public class DebtForm extends VBox {
     public DebtForm() {
         VBox card = UIComponents.createCard();
 
-        card.setSpacing(10);
-        card.setPadding(new Insets(16));
+        card.setSpacing(5);
+        card.setPadding(new Insets(12));
         card.setMinWidth(0);
+        card.setMinHeight(Region.USE_PREF_SIZE);
 
         nameField.setPromptText("e.g. Car Loan");
         balanceField.setPromptText("0.00");
@@ -50,24 +55,33 @@ public class DebtForm extends VBox {
 
         for (TextField field : fields) {
             UIComponents.styleTextField(field);
-            field.setPrefHeight(34);
-            field.setMinHeight(34);
+            field.setPrefHeight(32);
+            field.setMinHeight(32);
+            field.setMaxHeight(32);
             field.setMaxWidth(Double.MAX_VALUE);
         }
 
         UIComponents.stylePinkButton(saveButton);
         UIComponents.styleSecondaryButton(clearButton);
 
-        saveButton.setMaxWidth(Double.MAX_VALUE);
-        clearButton.setMaxWidth(Double.MAX_VALUE);
+        for (Button button : new Button[]{saveButton, clearButton}) {
+            button.setMaxWidth(Double.MAX_VALUE);
+            button.setPrefHeight(32);
+            button.setMinHeight(32);
+            button.setMaxHeight(32);
+        }
 
-        saveButton.setPrefHeight(36);
-        clearButton.setPrefHeight(32);
+        // Displays success messages and validation errors.
+        feedback.setStyle("-fx-font-size: 12px;");
+        feedback.setWrapText(true);
+        feedback.setMaxWidth(Double.MAX_VALUE);
+        feedback.setMinHeight(18);
+        feedback.setPrefHeight(Region.USE_COMPUTED_SIZE);
 
         VBox header = new VBox(4, heading, description);
 
-        VBox buttons = new VBox(6, saveButton, clearButton);
-        buttons.setPadding(new Insets(4, 0, 0, 0));
+        VBox buttons = new VBox(
+                5, saveButton, clearButton, feedback);
 
         card.getChildren().addAll(
                 header,
@@ -110,6 +124,33 @@ public class DebtForm extends VBox {
         return clearButton;
     }
 
+    // Displays an error beneath the form buttons.
+    public void showError(String message) {
+        showFeedback(
+                message == null || message.isBlank()
+                        ? "Unable to complete the requested action."
+                        : message,
+                Theme.WARNING
+        );
+    }
+
+    // Displays a successful operation beneath the form buttons.
+    public void showSuccess(String message) {
+        showFeedback(message, Theme.INCOME);
+    }
+
+    // Applies the appropriate feedback color and message.
+    private void showFeedback(String message, String color) {
+        feedback.setStyle("-fx-font-size: 12px;" +
+                "-fx-text-fill: " + color + ";");
+
+        feedback.setText(message);
+    }
+
+    public void clearFeedback() {
+        feedback.setText("");
+    }
+
     // Formats monetary values to two decimal places.
     private String formatAmount(double amount) {
         return String.format(Locale.US, "%.2f", amount);
@@ -128,6 +169,8 @@ public class DebtForm extends VBox {
 
     // Displays an existing debt for editing.
     public void editDebt(Debt debt) {
+        clearFeedback();
+
         nameField.setText(debt.getLabel());
 
         balanceField.setText(formatAmount(debt.getBalance()));
@@ -149,6 +192,8 @@ public class DebtForm extends VBox {
         balanceField.clear();
         aprField.clear();
         paymentField.clear();
+
+        clearFeedback();
 
         heading.setText("Add Debt");
         description.setText("Enter your debt information below.");
