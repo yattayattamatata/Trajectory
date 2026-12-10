@@ -1,3 +1,4 @@
+
 package com.trajectory.app.ui.budget;
 
 import com.trajectory.app.controller.Controller;
@@ -25,12 +26,13 @@ import java.util.Locale;
 
 /**
  * Displays the monthly budget overview and coordinates
- * the budget entry workspace.
+ * budget management and the budget entry workspace.
  */
 public class BudgetPage extends VBox {
 
     private final Controller controller;
     private final BudgetWorkspace workspace;
+    private final BudgetManagement budgetManagement;
 
     private final NumberFormat percent =
             NumberFormat.getPercentInstance(Locale.US);
@@ -60,6 +62,9 @@ public class BudgetPage extends VBox {
      */
     public BudgetPage(Controller controller, Runnable openDashboard) {
         this.controller = controller;
+
+        budgetManagement = new BudgetManagement(
+                controller, this::refreshAfterBudgetChange);
 
         setSpacing(10);
         setPadding(new Insets(18));
@@ -112,11 +117,24 @@ public class BudgetPage extends VBox {
         monthSelector.getStyleClass().add("budget-combo");
 
         monthSelector.setConverter(new StringConverter<Month>() {
+
+            /**
+             * Converts a month to its display name.
+             *
+             * @param month month to display
+             * @return formatted month name
+             */
             @Override
             public String toString(Month month) {
                 return month == null ? "" : monthName(month);
             }
 
+            /**
+             * Prevents manual month conversion.
+             *
+             * @param text entered text
+             * @return null because selection is required
+             */
             @Override
             public Month fromString(String text) {
                 return null;
@@ -216,7 +234,20 @@ public class BudgetPage extends VBox {
         Budget budget = controller.getMonthlySummary(
                 month.getValue(), selectedYear);
 
+        budgetManagement.setPeriod(
+                month.getValue(), selectedYear);
+
         updateSummary(budget);
+    }
+
+    // Refreshes the workspace after a budget is changed.
+    private void refreshAfterBudgetChange() {
+        Month month = monthSelector.getValue();
+
+        if (month != null) {
+            workspace.setPeriod(month.getValue(), selectedYear);
+            refreshSelectedMonth();
+        }
     }
 
     // ==================== MONTHLY SUMMARY ====================
@@ -375,11 +406,12 @@ public class BudgetPage extends VBox {
         VBox.setVgrow(space, Priority.ALWAYS);
 
         VBox periodCard = card(6,
-                heading, period, space, divider,
+                heading, period, budgetManagement,
+                space, divider,
                 new HBox(12, income, expenses));
 
-        periodCard.setMinHeight(120);
-        periodCard.setPrefHeight(145);
+        periodCard.setMinHeight(200);
+        periodCard.setPrefHeight(230);
 
         periodCard.setStyle(
                 "-fx-background-color: " + Theme.BUDGET_BG + ";"

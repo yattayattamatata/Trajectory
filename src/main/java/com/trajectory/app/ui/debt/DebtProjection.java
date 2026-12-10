@@ -12,6 +12,9 @@ import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TableColumn;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -31,6 +34,8 @@ public class DebtProjection extends HBox {
 
     private final LineChart<Number, Number> chart =
             new LineChart<>(xAxis, yAxis);
+
+    private final TableView<String[]> balanceTable = new TableView<>();
 
     private final Label payoffDate = new Label("--");
     private final Label payoffDuration = new Label("--");
@@ -95,12 +100,47 @@ public class DebtProjection extends HBox {
         card.getChildren().addAll(
                 UIComponents.sectionTitle("Payoff Projection"),
                 chart,
+                UIComponents.sectionTitle("Monthly Balances"),
+                createBalanceTable(),
                 message
         );
 
         VBox.setVgrow(chart, Priority.ALWAYS);
 
         return card;
+    }
+
+    // Creates a scrollable table using the same results as the graph.
+    private TableView<String[]> createBalanceTable() {
+        TableColumn<String[], String> month = new TableColumn<>("Month");
+        month.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue()[0]));
+
+        TableColumn<String[], String> balance =
+                new TableColumn<>("Remaining Balance ($)");
+
+        balance.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue()[1]));
+
+        balanceTable.getColumns().add(month);
+        balanceTable.getColumns().add(balance);
+
+        balanceTable.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY);
+
+        balanceTable.getStyleClass().add("debt-table");
+
+        balanceTable.getStylesheets().add(
+                getClass().getResource("/styles/debt.css")
+                        .toExternalForm());
+
+        balanceTable.setPrefHeight(150);
+        balanceTable.setMinHeight(120);
+
+        balanceTable.setPlaceholder(
+                new Label("No projection results"));
+
+        return balanceTable;
     }
 
     // Creates the pink payoff summary card
@@ -204,7 +244,6 @@ public class DebtProjection extends HBox {
         return section;
     }
 
-    // Displays the results returned by the debt model
     /**
      * Displays the payoff results or the corresponding projection warning.
      * @param debt the debt to display or look up
@@ -260,6 +299,11 @@ public class DebtProjection extends HBox {
 
         // Displays the remaining balance after each payment
         for (int month = 0; month < balances.size(); month++) {
+
+            balanceTable.getItems().add(new String[]{
+                    String.valueOf(month + 1),
+                    UIComponents.formatMoney(balances.get(month))
+            });
 
             double time;
 
@@ -325,12 +369,12 @@ public class DebtProjection extends HBox {
         }
     }
 
-    // Resets the graph when no debt is selected
     /**
      * Clears the graph and resets the payoff summary.
      */
     public void clearProjection() {
         chart.getData().clear();
+        balanceTable.getItems().clear();
         chart.setTitle("");
 
         xAxis.setLabel("Months");

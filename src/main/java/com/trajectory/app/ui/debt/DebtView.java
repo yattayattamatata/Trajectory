@@ -229,6 +229,8 @@ public class DebtView extends BaseView {
     private void saveDebt() {
         form.clearFeedback();
 
+        if (!form.validateFields()) return;
+
         try {
             String name = form.getDebtName();
             double balance = Double.parseDouble(form.getBalance());

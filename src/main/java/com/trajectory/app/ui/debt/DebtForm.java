@@ -2,6 +2,7 @@
 package com.trajectory.app.ui.debt;
 
 import com.trajectory.app.model.Debt;
+import com.trajectory.app.validation.Validator;
 import com.trajectory.app.ui.components.Theme;
 import com.trajectory.app.ui.components.UIComponents;
 
@@ -28,6 +29,11 @@ public class DebtForm extends VBox {
 
     private final Button saveButton = new Button("+ Add Debt");
     private final Button clearButton = new Button("Clear");
+
+    private final Label nameError = new Label();
+    private final Label balanceError = new Label();
+    private final Label aprError = new Label();
+    private final Label paymentError = new Label();
 
     private final Label feedback = new Label();
 
@@ -91,10 +97,10 @@ public class DebtForm extends VBox {
 
         card.getChildren().addAll(
                 header,
-                createField("Debt Name", nameField),
-                createField("Current Balance ($)", balanceField),
-                createField("Interest Rate (APR %)", aprField),
-                createField("Monthly Payment ($)", paymentField),
+                createField("Debt Name", nameField, nameError),
+                createField("Current Balance ($)", balanceField, balanceError),
+                createField("Interest Rate (APR %)", aprField, aprError),
+                createField("Monthly Payment ($)", paymentField, paymentError),
                 buttons
         );
 
@@ -102,8 +108,35 @@ public class DebtForm extends VBox {
     }
 
     // Groups a field label with its input field.
-    private VBox createField(String label, TextField field) {
-        return new VBox(4, UIComponents.fieldLabel(label), field);
+    private VBox createField(String label, TextField field, Label error) {
+        error.setWrapText(true);
+        error.setStyle("-fx-font-size: 11px; -fx-text-fill: " + Theme.WARNING + ";");
+        setFieldError(error, null);
+        return new VBox(4, UIComponents.fieldLabel(label), field, error);
+    }
+
+    /**
+     * Validates all debt inputs using the shared validator.
+     * @return true if all fields are valid
+     */
+    public boolean validateFields() {
+        String name = Validator.validateName("Debt name", getDebtName());
+        String balance = Validator.validateMoney("Balance", getBalance());
+        String apr = Validator.validateRate("APR", getAPR());
+        String payment = Validator.validatePayment("Monthly payment", getPayment());
+
+        setFieldError(nameError, name);
+        setFieldError(balanceError, balance);
+        setFieldError(aprError, apr);
+        setFieldError(paymentError, payment);
+
+        return name == null && balance == null && apr == null && payment == null;
+    }
+
+    private void setFieldError(Label label, String message) {
+        label.setText(message == null ? "" : message);
+        label.setVisible(message != null);
+        label.setManaged(message != null);
     }
 
     /**
@@ -190,6 +223,10 @@ public class DebtForm extends VBox {
      */
     public void clearFeedback() {
         feedback.setText("");
+        setFieldError(nameError, null);
+        setFieldError(balanceError, null);
+        setFieldError(aprError, null);
+        setFieldError(paymentError, null);
     }
 
     // Formats monetary values to two decimal places.
