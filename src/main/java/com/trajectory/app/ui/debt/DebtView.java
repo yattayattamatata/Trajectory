@@ -14,6 +14,9 @@ import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
+/**
+ * Builds the debt management page and connects its controls to the controller.
+ */
 public class DebtView extends BaseView {
 
     private final DebtForm form = new DebtForm();
@@ -27,6 +30,11 @@ public class DebtView extends BaseView {
 
     private Debt editingDebt;
 
+    /**
+     * Creates the debt view component.
+     * @param controller the controller providing application operations and data
+     * @param openDashboard the action that opens the dashboard
+     */
     public DebtView(Controller controller, Runnable openDashboard) {
         super(controller);
         debtTable = new DebtTable(controller);

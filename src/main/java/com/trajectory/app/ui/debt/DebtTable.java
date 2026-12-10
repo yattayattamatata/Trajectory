@@ -22,6 +22,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.function.Consumer;
 
+/**
+ * Displays debts and coordinates their payoff projection results.
+ */
 public class DebtTable extends VBox {
 
     private final Controller controller;
@@ -37,6 +40,10 @@ public class DebtTable extends VBox {
     private Consumer<Debt> deleteAction;
     private Consumer<Debt> projectionAction;
 
+    /**
+     * Creates the debt table component.
+     * @param controller the controller providing application operations and data
+     */
     public DebtTable(Controller controller) {
         this.controller = controller;
 
@@ -152,6 +159,10 @@ public class DebtTable extends VBox {
         return button;
     }
 
+    /**
+     * Updates the displayed debt list and calculates payoff projections.
+     * @param debts the debts to display
+     */
     public void setDebts(List<Debt> debts) {
         table.getItems().clear();
         payoffDates.clear();
@@ -220,28 +231,54 @@ public class DebtTable extends VBox {
         }
     }
 
+    /**
+     * Checks whether the specified debt projection is still being calculated.
+     * @param debt the debt to display or look up
+     * @return true if the projection is still being calculated; otherwise false
+     */
     public boolean isCalculating(Debt debt) {
         SimpleStringProperty date = payoffDates.get(debt);
 
         return date != null && date.get().equals("Calculating...");
     }
 
+    /**
+     * Returns the calculated payoff result for the specified debt.
+     * @param debt the debt to display or look up
+     * @return the cached payoff result, or null if unavailable
+     */
     public DebtPayoffResult getProjection(Debt debt) {
         return projections.get(debt);
     }
 
+    /**
+     * Returns the table containing the displayed debts.
+     * @return the debt table
+     */
     public TableView<Debt> getTable() {
         return table;
     }
 
+    /**
+     * Sets the action invoked when a debt is edited.
+     * @param action the callback to execute for this operation
+     */
     public void setEditAction(Consumer<Debt> action) {
         editAction = action;
     }
 
+    /**
+     * Sets the action invoked when a debt is deleted.
+     * @param action the callback to execute for this operation
+     */
     public void setDeleteAction(Consumer<Debt> action) {
         deleteAction = action;
     }
 
+    /**
+     * Sets the action invoked when a debt projection is available.
+     * @param action the callback to execute for this operation
+     */
     public void setProjectionAction(Consumer<Debt> action) {
         projectionAction = action;
     }

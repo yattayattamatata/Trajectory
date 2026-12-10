@@ -21,6 +21,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 
+/**
+ * Displays a debt payoff graph, summary, and projection status.
+ */
 public class DebtProjection extends HBox {
 
     private final NumberAxis xAxis = new NumberAxis();
@@ -35,6 +38,9 @@ public class DebtProjection extends HBox {
     private final Label totalPaid = new Label("--");
     private final Label message = new Label();
 
+    /**
+     * Creates the debt projection component.
+     */
     public DebtProjection() {
         setSpacing(12);
 
@@ -199,6 +205,11 @@ public class DebtProjection extends HBox {
     }
 
     // Displays the results returned by the debt model
+    /**
+     * Displays the payoff results or the corresponding projection warning.
+     * @param debt the debt to display or look up
+     * @param result the calculated payoff result
+     */
     public void displayProjection(
             Debt debt, DebtPayoffResult result) {
 
@@ -315,6 +326,9 @@ public class DebtProjection extends HBox {
     }
 
     // Resets the graph when no debt is selected
+    /**
+     * Clears the graph and resets the payoff summary.
+     */
     public void clearProjection() {
         chart.getData().clear();
         chart.setTitle("");

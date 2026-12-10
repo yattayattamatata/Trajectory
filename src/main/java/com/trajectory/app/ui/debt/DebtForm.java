@@ -16,6 +16,9 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 
+/**
+ * Collects debt information and displays feedback for debt operations.
+ */
 public class DebtForm extends VBox {
 
     private final TextField nameField = new TextField();
@@ -35,6 +38,9 @@ public class DebtForm extends VBox {
             UIComponents.descriptionLabel(
                     "Enter your debt information below.");
 
+    /**
+     * Creates the debt form component.
+     */
     public DebtForm() {
         VBox card = UIComponents.createCard();
 
@@ -100,31 +106,59 @@ public class DebtForm extends VBox {
         return new VBox(4, UIComponents.fieldLabel(label), field);
     }
 
+    /**
+     * Returns the entered debt name.
+     * @return the trimmed debt name
+     */
     public String getDebtName() {
         return nameField.getText().trim();
     }
 
+    /**
+     * Returns the entered balance as text.
+     * @return the trimmed balance text
+     */
     public String getBalance() {
         return balanceField.getText().trim();
     }
 
+    /**
+     * Returns the entered APR as text.
+     * @return the trimmed APR text
+     */
     public String getAPR() {
         return aprField.getText().trim();
     }
 
+    /**
+     * Returns the entered monthly payment as text.
+     * @return the trimmed payment text
+     */
     public String getPayment() {
         return paymentField.getText().trim();
     }
 
+    /**
+     * Returns the form save button.
+     * @return the save button
+     */
     public Button getSaveButton() {
         return saveButton;
     }
 
+    /**
+     * Returns the form clear button.
+     * @return the clear button
+     */
     public Button getClearButton() {
         return clearButton;
     }
 
     // Displays an error beneath the form buttons.
+    /**
+     * Displays an error message below the form buttons.
+     * @param message the feedback message to display
+     */
     public void showError(String message) {
         showFeedback(
                 message == null || message.isBlank()
@@ -135,6 +169,10 @@ public class DebtForm extends VBox {
     }
 
     // Displays a successful operation beneath the form buttons.
+    /**
+     * Displays a success message below the form buttons.
+     * @param message the feedback message to display
+     */
     public void showSuccess(String message) {
         showFeedback(message, Theme.INCOME);
     }
@@ -147,6 +185,9 @@ public class DebtForm extends VBox {
         feedback.setText(message);
     }
 
+    /**
+     * Clears the form feedback message.
+     */
     public void clearFeedback() {
         feedback.setText("");
     }
@@ -168,6 +209,10 @@ public class DebtForm extends VBox {
     }
 
     // Displays an existing debt for editing.
+    /**
+     * Fills the form with an existing debt for editing.
+     * @param debt the debt to display or look up
+     */
     public void editDebt(Debt debt) {
         clearFeedback();
 
@@ -187,6 +232,9 @@ public class DebtForm extends VBox {
     }
 
     // Resets the form after saving or canceling.
+    /**
+     * Resets the debt form.
+     */
     public void clearForm() {
         nameField.clear();
         balanceField.clear();

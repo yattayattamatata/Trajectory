@@ -25,6 +25,9 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Displays the active profile’s budget overview and spending chart.
+ */
 public class DashboardBudget extends VBox {
 
     private final Button viewButton =
@@ -41,6 +44,11 @@ public class DashboardBudget extends VBox {
             Theme.CHART_GOLD
     };
 
+    /**
+     * Creates the dashboard budget component.
+     * @param user the active user profile
+     * @param summary the dashboard summary containing budget totals
+     */
     public DashboardBudget(User user, DashboardSummary summary) {
         VBox card = UIComponents.createCard();
         card.setPadding(new Insets(16));
@@ -353,6 +361,10 @@ public class DashboardBudget extends VBox {
         return doughnut;
     }
 
+    /**
+     * Sets the action for opening budget management.
+     * @param action the callback to execute for this operation
+     */
     public void setBudgetAction(Runnable action) {
         viewButton.setOnAction(e -> action.run());
     }

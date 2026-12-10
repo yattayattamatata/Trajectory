@@ -15,12 +15,19 @@ import javafx.scene.layout.*;
 
 import java.time.LocalDate;
 
+/**
+ * Displays income, expenses, and remaining funds for the current month.
+ */
 public class DashboardSummary extends HBox {
 
     private double income;
     private double expenses;
     private double remaining;
 
+    /**
+     * Creates the dashboard summary component.
+     * @param user the active user profile
+     */
     public DashboardSummary(User user) {
         setSpacing(12);
         setFillHeight(true);
@@ -197,14 +204,26 @@ public class DashboardSummary extends HBox {
         return label;
     }
 
+    /**
+     * Returns the displayed income total.
+     * @return the total income
+     */
     public double getIncome() {
         return income;
     }
 
+    /**
+     * Returns the displayed expense total.
+     * @return the total expenses
+     */
     public double getExpenses() {
         return expenses;
     }
 
+    /**
+     * Returns the displayed remaining funds.
+     * @return the remaining funds
+     */
     public double getRemaining() {
         return remaining;
     }

@@ -13,11 +13,18 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.*;
 
+/**
+ * Displays a summary of investments for the active profile.
+ */
 public class DashboardInvestment extends VBox {
 
     private final Button viewButton =
             new Button("Manage Investments  →");
 
+    /**
+     * Creates the dashboard investment component.
+     * @param user the active user profile
+     */
     public DashboardInvestment(User user) {
         double totalInvested = user.getTotalInvested();
         double monthlyContributions = 0;
@@ -103,6 +110,10 @@ public class DashboardInvestment extends VBox {
         return header;
     }
 
+    /**
+     * Sets the action for opening investment management.
+     * @param action the callback to execute for this operation
+     */
     public void setInvestmentAction(Runnable action) {
         viewButton.setOnAction(e -> action.run());
     }

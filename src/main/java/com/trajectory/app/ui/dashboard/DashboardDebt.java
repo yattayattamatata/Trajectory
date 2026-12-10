@@ -13,10 +13,17 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.*;
 
+/**
+ * Displays a summary of debts for the active profile.
+ */
 public class DashboardDebt extends VBox {
 
     private final Button viewButton = new Button("Manage Debts  →");
 
+    /**
+     * Creates the dashboard debt component.
+     * @param user the active user profile
+     */
     public DashboardDebt(User user) {
         double totalDebt = user.getTotalDebt();
         double monthlyPayments = 0;
@@ -104,6 +111,10 @@ public class DashboardDebt extends VBox {
         return header;
     }
 
+    /**
+     * Sets the action for opening debt management.
+     * @param action the callback to execute for this operation
+     */
     public void setDebtAction(Runnable action) {
         viewButton.setOnAction(e -> action.run());
     }

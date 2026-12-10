@@ -21,6 +21,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
+/**
+ * Builds the financial overview page and connects its navigation actions.
+ */
 public class DashboardView extends BaseView {
 
     private final DashboardSummary summary;
@@ -28,6 +31,10 @@ public class DashboardView extends BaseView {
     private final DashboardDebt debt;
     private final DashboardInvestment investment;
 
+    /**
+     * Creates the dashboard view component.
+     * @param controller the controller providing application operations and data
+     */
     public DashboardView(Controller controller) {
         super(controller);
 
@@ -185,14 +192,26 @@ public class DashboardView extends BaseView {
         return grid;
     }
 
+    /**
+     * Sets the action for opening budget management.
+     * @param action the callback to execute for this operation
+     */
     public void setBudgetAction(Runnable action) {
         budget.setBudgetAction(action);
     }
 
+    /**
+     * Sets the action for opening debt management.
+     * @param action the callback to execute for this operation
+     */
     public void setDebtAction(Runnable action) {
         debt.setDebtAction(action);
     }
 
+    /**
+     * Sets the action for opening investment management.
+     * @param action the callback to execute for this operation
+     */
     public void setInvestmentAction(Runnable action) {
         investment.setInvestmentAction(action);
     }
