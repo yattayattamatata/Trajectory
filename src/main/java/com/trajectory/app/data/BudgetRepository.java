@@ -9,28 +9,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Handles persistence of Budget objects and
- * their BudgetEntry objects.
+ * Handles persistent storage of Budget objects
+ * and their BudgetEntry objects.
  */
 public class BudgetRepository {
 
     /**
-     * Saves one Budget and all entries belonging to it.
+     * Saves a Budget and all of its entries.
      */
     public void save(
             int userID,
             Budget budget
     ) {
-
-        String budgetSQL = """
-                INSERT INTO budgets (
-                    user_id,
-                    name,
-                    month,
-                    year
-                )
-                VALUES (?, ?, ?, ?)
-                """;
 
         Connection connection = null;
 
@@ -39,65 +29,13 @@ public class BudgetRepository {
             connection =
                     DatabaseManager.getConnection();
 
-            /*
-             * Everything should save together.
-             */
             connection.setAutoCommit(false);
 
-            try (
-                    PreparedStatement statement =
-                            connection.prepareStatement(
-                                    budgetSQL,
-                                    Statement.RETURN_GENERATED_KEYS
-                            )
-            ) {
-
-                statement.setInt(
-                        1,
-                        userID
-                );
-
-                statement.setString(
-                        2,
-                        budget.getName()
-                );
-
-                statement.setInt(
-                        3,
-                        budget.getMonth()
-                );
-
-                statement.setInt(
-                        4,
-                        budget.getYear()
-                );
-
-                statement.executeUpdate();
-
-                try (ResultSet keys =
-                             statement.getGeneratedKeys()) {
-
-                    if (keys.next()) {
-
-                        budget.setDatabaseID(
-                                keys.getInt(1)
-                        );
-                    }
-                }
-            }
-
-            /*
-             * Save all of this budget's entries.
-             */
-            for (BudgetEntry entry :
-                    budget.getEntries()) {
-
-                saveEntry(
-                        connection,
-                        budget.getDatabaseID(),
-                        entry
-                );
-            }
+            insertBudget(
+                    connection,
+                    userID,
+                    budget
+            );
 
             connection.commit();
 
@@ -107,7 +45,8 @@ public class BudgetRepository {
 
                 try {
                     connection.rollback();
-                } catch (SQLException ignored) {
+                } catch (SQLException rollbackError) {
+                    e.addSuppressed(rollbackError);
                 }
             }
 
@@ -118,61 +57,191 @@ public class BudgetRepository {
 
         } finally {
 
-            if (connection != null) {
-
-                try {
-                    connection.close();
-                } catch (SQLException ignored) {
-                }
-            }
+            closeConnection(connection);
         }
     }
 
     /**
-     * Saves one budget entry, including the description entered by the user.
-     *
-     * @param connection the open database connection
-     * @param budgetID the identifier of the budget that owns the entry
-     * @param entry the entry to save
-     * @throws SQLException if SQLite cannot save the entry
+     * Inserts a Budget and every BudgetEntry belonging
+     * to Budget.
      */
-    private void saveEntry(
+    void insertBudget(
+            Connection connection,
+            int userID,
+            Budget budget
+    ) throws SQLException {
+
+        String sql = """
+                INSERT INTO budgets (
+                    user_id,
+                    name,
+                    month,
+                    year
+                )
+                VALUES (?, ?, ?, ?);
+                """;
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(
+                             sql,
+                             Statement.RETURN_GENERATED_KEYS
+                     )) {
+
+            statement.setInt(
+                    1,
+                    userID
+            );
+
+            statement.setString(
+                    2,
+                    budget.getName()
+            );
+
+            statement.setInt(
+                    3,
+                    budget.getMonth()
+            );
+
+            statement.setInt(
+                    4,
+                    budget.getYear()
+            );
+
+            statement.executeUpdate();
+
+            try (ResultSet keys =
+                         statement.getGeneratedKeys()) {
+
+                if (keys.next()) {
+
+                    budget.setDatabaseID(
+                            keys.getInt(1)
+                    );
+                }
+            }
+        }
+
+
+        for (BudgetEntry entry :
+                budget.getEntries()) {
+
+            insertEntry(
+                    connection,
+                    budget.getDatabaseID(),
+                    entry
+            );
+        }
+    }
+
+    /**
+     * Saves one BudgetEntry.
+     */
+    private void insertEntry(
             Connection connection,
             int budgetID,
             BudgetEntry entry
     ) throws SQLException {
+
         String sql = """
-            INSERT INTO budget_entries (
-                budget_id,
-                custom_description,
-                category,
-                amount
-            )
-            VALUES (?, ?, ?, ?)
-            """;
+                INSERT INTO budget_entries (
+                    budget_id,
+                    custom_description,
+                    category,
+                    amount
+                )
+                VALUES (?, ?, ?, ?);
+                """;
 
         try (PreparedStatement statement =
-                     connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            statement.setInt(1, budgetID);
-            statement.setString(2, entry.getCustomDescription());
-            statement.setString(3, entry.getBudgetCategory().name());
-            statement.setDouble(4, entry.getAmount());
+                     connection.prepareStatement(
+                             sql,
+                             Statement.RETURN_GENERATED_KEYS
+                     )) {
+
+            statement.setInt(
+                    1,
+                    budgetID
+            );
+
+
+            if (
+                    entry.getBudgetCategory()
+                            == BudgetCategory.OTHER_INCOME
+                            ||
+                            entry.getBudgetCategory()
+                                    == BudgetCategory.OTHER_EXPENSE
+            ) {
+
+                statement.setString(
+                        2,
+                        entry.getDescription()
+                );
+
+            } else {
+
+                statement.setNull(
+                        2,
+                        Types.VARCHAR
+                );
+            }
+
+
+            statement.setString(
+                    3,
+                    entry.getBudgetCategory().name()
+            );
+
+            statement.setDouble(
+                    4,
+                    entry.getAmount()
+            );
 
             statement.executeUpdate();
 
-            try (ResultSet keys = statement.getGeneratedKeys()) {
+            try (ResultSet keys =
+                         statement.getGeneratedKeys()) {
+
                 if (keys.next()) {
-                    entry.setDatabaseID(keys.getInt(1));
+
+                    entry.setDatabaseID(
+                            keys.getInt(1)
+                    );
                 }
             }
         }
     }
+
     /**
-     * Loads all budgets belonging to a User.
+     * Loads every Budget belonging to one User.
      */
     public List<Budget> findByUserID(
             int userID
     ) {
+
+        try (Connection connection =
+                     DatabaseManager.getConnection()) {
+
+            return findByUserID(
+                    connection,
+                    userID
+            );
+
+        } catch (SQLException e) {
+
+            throw new RuntimeException(
+                    "Unable to load budgets.",
+                    e
+            );
+        }
+    }
+
+    /**
+     * Internal version used by loadFullProfile().
+     */
+    List<Budget> findByUserID(
+            Connection connection,
+            int userID
+    ) throws SQLException {
 
         String sql = """
                 SELECT
@@ -182,19 +251,14 @@ public class BudgetRepository {
                     year
                 FROM budgets
                 WHERE user_id = ?
-                ORDER BY year, month
+                ORDER BY year, month, budget_id;
                 """;
 
         ArrayList<Budget> budgets =
                 new ArrayList<>();
 
-        try (
-                Connection connection =
-                        DatabaseManager.getConnection();
-
-                PreparedStatement statement =
-                        connection.prepareStatement(sql)
-        ) {
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(
                     1,
@@ -208,9 +272,15 @@ public class BudgetRepository {
 
                     Budget budget =
                             new Budget(
-                                    results.getString("name"),
-                                    results.getInt("month"),
-                                    results.getInt("year")
+                                    results.getString(
+                                            "name"
+                                    ),
+                                    results.getInt(
+                                            "month"
+                                    ),
+                                    results.getInt(
+                                            "year"
+                                    )
                             );
 
                     budget.setDatabaseID(
@@ -224,24 +294,18 @@ public class BudgetRepository {
                             budget
                     );
 
-                    budgets.add(budget);
+                    budgets.add(
+                            budget
+                    );
                 }
             }
-
-        } catch (SQLException e) {
-
-            throw new RuntimeException(
-                    "Unable to load budgets.",
-                    e
-            );
         }
 
         return budgets;
     }
 
     /**
-     * Restores BudgetEntry objects belonging
-     * to a Budget.
+     * Loads every BudgetEntry belonging to one Budget.
      */
     private void loadEntries(
             Connection connection,
@@ -256,13 +320,11 @@ public class BudgetRepository {
                     amount
                 FROM budget_entries
                 WHERE budget_id = ?
-                ORDER BY entry_id
+                ORDER BY entry_id;
                 """;
 
-        try (
-                PreparedStatement statement =
-                        connection.prepareStatement(sql)
-        ) {
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(
                     1,
@@ -274,6 +336,7 @@ public class BudgetRepository {
 
                 while (results.next()) {
 
+
                     BudgetCategory category =
                             BudgetCategory.valueOf(
                                     results.getString(
@@ -281,11 +344,14 @@ public class BudgetRepository {
                                     )
                             );
 
+                    String description =
+                            results.getString(
+                                    "custom_description"
+                            );
+
                     BudgetEntry entry =
                             new BudgetEntry(
-                                    results.getString(
-                                            "custom_description"
-                                    ),
+                                    description,
                                     category,
                                     results.getDouble(
                                             "amount"
@@ -298,32 +364,33 @@ public class BudgetRepository {
                             )
                     );
 
-                    budget.addEntry(entry);
+                    budget.addEntry(
+                            entry
+                    );
                 }
             }
         }
     }
 
     /**
-     * Updates the Budget and replaces its stored
-     * entries with the Budget's current entries.
+     * Updates one Budget.
      */
     public void update(
             Budget budget
     ) {
 
-        String updateBudget = """
+        String updateBudgetSQL = """
                 UPDATE budgets
                 SET
                     name = ?,
                     month = ?,
                     year = ?
-                WHERE budget_id = ?
+                WHERE budget_id = ?;
                 """;
 
-        String deleteEntries = """
+        String deleteEntriesSQL = """
                 DELETE FROM budget_entries
-                WHERE budget_id = ?
+                WHERE budget_id = ?;
                 """;
 
         Connection connection = null;
@@ -335,12 +402,13 @@ public class BudgetRepository {
 
             connection.setAutoCommit(false);
 
-            try (
-                    PreparedStatement statement =
-                            connection.prepareStatement(
-                                    updateBudget
-                            )
-            ) {
+            /*
+             * Update basic Budget information.
+             */
+            try (PreparedStatement statement =
+                         connection.prepareStatement(
+                                 updateBudgetSQL
+                         )) {
 
                 statement.setString(
                         1,
@@ -366,14 +434,12 @@ public class BudgetRepository {
             }
 
             /*
-             * Delete old entries.
+             * Remove previously stored entries.
              */
-            try (
-                    PreparedStatement statement =
-                            connection.prepareStatement(
-                                    deleteEntries
-                            )
-            ) {
+            try (PreparedStatement statement =
+                         connection.prepareStatement(
+                                 deleteEntriesSQL
+                         )) {
 
                 statement.setInt(
                         1,
@@ -384,12 +450,14 @@ public class BudgetRepository {
             }
 
             /*
-             * Save current entries.
+             * Save the current entries.
              */
             for (BudgetEntry entry :
                     budget.getEntries()) {
 
-                saveEntry(
+                entry.setDatabaseID(0);
+
+                insertEntry(
                         connection,
                         budget.getDatabaseID(),
                         entry
@@ -404,7 +472,8 @@ public class BudgetRepository {
 
                 try {
                     connection.rollback();
-                } catch (SQLException ignored) {
+                } catch (SQLException rollbackError) {
+                    e.addSuppressed(rollbackError);
                 }
             }
 
@@ -415,29 +484,17 @@ public class BudgetRepository {
 
         } finally {
 
-            if (connection != null) {
-
-                try {
-                    connection.close();
-                } catch (SQLException ignored) {
-                }
-            }
+            closeConnection(connection);
         }
     }
 
-    /**
-     * Deletes a Budget.
-     *
-     * Its entries are deleted automatically because
-     * budget_entries uses ON DELETE CASCADE.
-     */
     public void delete(
             Budget budget
     ) {
 
         String sql = """
                 DELETE FROM budgets
-                WHERE budget_id = ?
+                WHERE budget_id = ?;
                 """;
 
         try (
@@ -455,12 +512,80 @@ public class BudgetRepository {
 
             statement.executeUpdate();
 
+            budget.setDatabaseID(0);
+
         } catch (SQLException e) {
 
             throw new RuntimeException(
                     "Unable to delete budget.",
                     e
             );
+        }
+    }
+
+    /**
+     * Replaces every saved Budget for a User.
+     */
+    void replaceAllForUser(
+            Connection connection,
+            int userID,
+            List<Budget> budgets
+    ) throws SQLException {
+
+        String deleteSQL = """
+                DELETE FROM budgets
+                WHERE user_id = ?;
+                """;
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(
+                             deleteSQL
+                     )) {
+
+            statement.setInt(
+                    1,
+                    userID
+            );
+
+            statement.executeUpdate();
+        }
+
+        /*
+         * Save the current Budget objects and entries.
+         */
+        for (Budget budget :
+                budgets) {
+
+            budget.setDatabaseID(0);
+
+
+            for (BudgetEntry entry :
+                    budget.getEntries()) {
+
+                entry.setDatabaseID(0);
+            }
+
+            insertBudget(
+                    connection,
+                    userID,
+                    budget
+            );
+        }
+    }
+
+    /**
+     * Small helper for transaction methods.
+     */
+    private void closeConnection(
+            Connection connection
+    ) {
+
+        if (connection != null) {
+
+            try {
+                connection.close();
+            } catch (SQLException ignored) {
+            }
         }
     }
 }

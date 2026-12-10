@@ -7,17 +7,46 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Handles database CRUD operations for Debt objects.
+ * Handles persistent storage of Debt objects.
+ *
  */
 public class DebtRepository {
 
     /**
-     * Saves a new debt.
+     * Saves one new Debt.
      */
     public void save(
             int userID,
             Debt debt
     ) {
+
+        try (Connection connection =
+                     DatabaseManager.getConnection()) {
+
+            insert(
+                    connection,
+                    userID,
+                    debt
+            );
+
+        } catch (SQLException e) {
+
+            throw new RuntimeException(
+                    "Unable to save debt.",
+                    e
+            );
+        }
+    }
+
+    /**
+     * Internal insert method.
+     *
+     */
+    void insert(
+            Connection connection,
+            int userID,
+            Debt debt
+    ) throws SQLException {
 
         String sql = """
                 INSERT INTO debts (
@@ -27,19 +56,14 @@ public class DebtRepository {
                     apr_decimal,
                     minimum_payment
                 )
-                VALUES (?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?);
                 """;
 
-        try (
-                Connection connection =
-                        DatabaseManager.getConnection();
-
-                PreparedStatement statement =
-                        connection.prepareStatement(
-                                sql,
-                                Statement.RETURN_GENERATED_KEYS
-                        )
-        ) {
+        try (PreparedStatement statement =
+                     connection.prepareStatement(
+                             sql,
+                             Statement.RETURN_GENERATED_KEYS
+                     )) {
 
             statement.setInt(
                     1,
@@ -68,6 +92,9 @@ public class DebtRepository {
 
             statement.executeUpdate();
 
+            /*
+             * Retrieve the automatically generated debt_id.
+             */
             try (ResultSet keys =
                          statement.getGeneratedKeys()) {
 
@@ -78,22 +105,37 @@ public class DebtRepository {
                     );
                 }
             }
+        }
+    }
+
+    /**
+     * Loads every Debt belonging to one User.
+     */
+    public List<Debt> findByUserID(
+            int userID
+    ) {
+
+        try (Connection connection =
+                     DatabaseManager.getConnection()) {
+
+            return findByUserID(
+                    connection,
+                    userID
+            );
 
         } catch (SQLException e) {
 
             throw new RuntimeException(
-                    "Unable to save debt.",
+                    "Unable to load debts.",
                     e
             );
         }
     }
 
-    /**
-     * Loads every debt belonging to one user.
-     */
-    public List<Debt> findByUserID(
+    List<Debt> findByUserID(
+            Connection connection,
             int userID
-    ) {
+    ) throws SQLException {
 
         String sql = """
                 SELECT
@@ -104,19 +146,14 @@ public class DebtRepository {
                     minimum_payment
                 FROM debts
                 WHERE user_id = ?
-                ORDER BY debt_id
+                ORDER BY debt_id;
                 """;
 
         ArrayList<Debt> debts =
                 new ArrayList<>();
 
-        try (
-                Connection connection =
-                        DatabaseManager.getConnection();
-
-                PreparedStatement statement =
-                        connection.prepareStatement(sql)
-        ) {
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(
                     1,
@@ -153,22 +190,17 @@ public class DebtRepository {
                     debts.add(debt);
                 }
             }
-
-        } catch (SQLException e) {
-
-            throw new RuntimeException(
-                    "Unable to load debts.",
-                    e
-            );
         }
 
         return debts;
     }
 
     /**
-     * Updates an existing debt.
+     * Updates an existing Debt.
      */
-    public void update(Debt debt) {
+    public void update(
+            Debt debt
+    ) {
 
         String sql = """
                 UPDATE debts
@@ -177,7 +209,7 @@ public class DebtRepository {
                     balance = ?,
                     apr_decimal = ?,
                     minimum_payment = ?
-                WHERE debt_id = ?
+                WHERE debt_id = ?;
                 """;
 
         try (
@@ -225,13 +257,15 @@ public class DebtRepository {
     }
 
     /**
-     * Deletes one debt.
+     * Deletes one Debt.
      */
-    public void delete(Debt debt) {
+    public void delete(
+            Debt debt
+    ) {
 
         String sql = """
                 DELETE FROM debts
-                WHERE debt_id = ?
+                WHERE debt_id = ?;
                 """;
 
         try (
@@ -249,11 +283,61 @@ public class DebtRepository {
 
             statement.executeUpdate();
 
+            /*
+             * ID 0 means the object is no longer associated
+             * with a saved database row.
+             */
+            debt.setDatabaseID(0);
+
         } catch (SQLException e) {
 
             throw new RuntimeException(
                     "Unable to delete debt.",
                     e
+            );
+        }
+    }
+
+    /**
+     * Replaces every saved Debt for a User with the
+     * current Debt objects in that User's profile.
+     *
+     */
+    void replaceAllForUser(
+            Connection connection,
+            int userID,
+            List<Debt> debts
+    ) throws SQLException {
+
+        String deleteSQL = """
+                DELETE FROM debts
+                WHERE user_id = ?;
+                """;
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(
+                             deleteSQL
+                     )) {
+
+            statement.setInt(
+                    1,
+                    userID
+            );
+
+            statement.executeUpdate();
+        }
+
+        /*
+         * Reinsert the current in-memory debts.
+         */
+        for (Debt debt : debts) {
+
+            debt.setDatabaseID(0);
+
+            insert(
+                    connection,
+                    userID,
+                    debt
             );
         }
     }

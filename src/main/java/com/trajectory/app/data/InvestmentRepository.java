@@ -7,14 +7,44 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Handles SQLite operations for Investment objects.
+ * Handles persistent storage of Investment objects.
  */
 public class InvestmentRepository {
 
+    /**
+     * Saves one new Investment.
+     */
     public void save(
             int userID,
             Investment investment
     ) {
+
+        try (Connection connection =
+                     DatabaseManager.getConnection()) {
+
+            insert(
+                    connection,
+                    userID,
+                    investment
+            );
+
+        } catch (SQLException e) {
+
+            throw new RuntimeException(
+                    "Unable to save investment.",
+                    e
+            );
+        }
+    }
+
+    /**
+     * Internal insert method.
+     */
+    void insert(
+            Connection connection,
+            int userID,
+            Investment investment
+    ) throws SQLException {
 
         String sql = """
                 INSERT INTO investments (
@@ -24,19 +54,14 @@ public class InvestmentRepository {
                     apy_decimal,
                     monthly_contribution
                 )
-                VALUES (?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?);
                 """;
 
-        try (
-                Connection connection =
-                        DatabaseManager.getConnection();
-
-                PreparedStatement statement =
-                        connection.prepareStatement(
-                                sql,
-                                Statement.RETURN_GENERATED_KEYS
-                        )
-        ) {
+        try (PreparedStatement statement =
+                     connection.prepareStatement(
+                             sql,
+                             Statement.RETURN_GENERATED_KEYS
+                     )) {
 
             statement.setInt(
                     1,
@@ -75,19 +100,42 @@ public class InvestmentRepository {
                     );
                 }
             }
+        }
+    }
+
+    /**
+     * Loads all Investments owned by one User.
+     */
+
+    public List<Investment> findByUserID(
+            int userID
+    ) {
+
+        try (Connection connection =
+                     DatabaseManager.getConnection()) {
+
+            return findByUserID(
+                    connection,
+                    userID
+            );
 
         } catch (SQLException e) {
 
             throw new RuntimeException(
-                    "Unable to save investment.",
+                    "Unable to load investments.",
                     e
             );
         }
     }
 
-    public List<Investment> findByUserID(
+    /**
+     * Internal load method used by loadFullProfile().
+     */
+
+    List<Investment> findByUserID(
+            Connection connection,
             int userID
-    ) {
+    ) throws SQLException {
 
         String sql = """
                 SELECT
@@ -98,19 +146,14 @@ public class InvestmentRepository {
                     monthly_contribution
                 FROM investments
                 WHERE user_id = ?
-                ORDER BY investment_id
+                ORDER BY investment_id;
                 """;
 
         ArrayList<Investment> investments =
                 new ArrayList<>();
 
-        try (
-                Connection connection =
-                        DatabaseManager.getConnection();
-
-                PreparedStatement statement =
-                        connection.prepareStatement(sql)
-        ) {
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(
                     1,
@@ -144,21 +187,19 @@ public class InvestmentRepository {
                             )
                     );
 
-                    investments.add(investment);
+                    investments.add(
+                            investment
+                    );
                 }
             }
-
-        } catch (SQLException e) {
-
-            throw new RuntimeException(
-                    "Unable to load investments.",
-                    e
-            );
         }
 
         return investments;
     }
 
+    /**
+     * Updates an existing Investment.
+     */
     public void update(
             Investment investment
     ) {
@@ -170,7 +211,7 @@ public class InvestmentRepository {
                     balance = ?,
                     apy_decimal = ?,
                     monthly_contribution = ?
-                WHERE investment_id = ?
+                WHERE investment_id = ?;
                 """;
 
         try (
@@ -217,13 +258,16 @@ public class InvestmentRepository {
         }
     }
 
+    /**
+     * Deletes one Investment.
+     */
     public void delete(
             Investment investment
     ) {
 
         String sql = """
                 DELETE FROM investments
-                WHERE investment_id = ?
+                WHERE investment_id = ?;
                 """;
 
         try (
@@ -241,11 +285,53 @@ public class InvestmentRepository {
 
             statement.executeUpdate();
 
+            investment.setDatabaseID(0);
+
         } catch (SQLException e) {
 
             throw new RuntimeException(
                     "Unable to delete investment.",
                     e
+            );
+        }
+    }
+
+    /**
+     * Replaces all saved Investments for a User.
+     */
+    void replaceAllForUser(
+            Connection connection,
+            int userID,
+            List<Investment> investments
+    ) throws SQLException {
+
+        String deleteSQL = """
+                DELETE FROM investments
+                WHERE user_id = ?;
+                """;
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(
+                             deleteSQL
+                     )) {
+
+            statement.setInt(
+                    1,
+                    userID
+            );
+
+            statement.executeUpdate();
+        }
+
+        for (Investment investment :
+                investments) {
+
+            investment.setDatabaseID(0);
+
+            insert(
+                    connection,
+                    userID,
+                    investment
             );
         }
     }
