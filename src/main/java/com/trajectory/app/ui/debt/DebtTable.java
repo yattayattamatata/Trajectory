@@ -63,7 +63,7 @@ public class DebtTable extends VBox {
         }
 
         table.setColumnResizePolicy(
-                TableView.CONSTRAINED_RESIZE_POLICY);
+                TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
         table.setFixedCellSize(38);
         table.setPrefHeight(210);

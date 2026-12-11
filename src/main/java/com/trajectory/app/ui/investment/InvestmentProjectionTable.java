@@ -39,7 +39,7 @@ public class InvestmentProjectionTable extends TableView<String[]> {
         getColumns().add(balance);
 
         setColumnResizePolicy(
-                TableView.CONSTRAINED_RESIZE_POLICY);
+                TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
         // Keeps the projection table compact.
         setPrefHeight(120);

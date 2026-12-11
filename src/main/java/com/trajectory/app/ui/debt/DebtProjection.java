@@ -126,7 +126,7 @@ public class DebtProjection extends HBox {
         balanceTable.getColumns().add(balance);
 
         balanceTable.setColumnResizePolicy(
-                TableView.CONSTRAINED_RESIZE_POLICY);
+                TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
         balanceTable.getStyleClass().add("debt-table");
 
