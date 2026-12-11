@@ -3,47 +3,26 @@ title: Load a Saved Profile
 ---
 sequenceDiagram
     actor FU as Tom: Finance User
-    participant UI as :UserInterface
+    participant PV as :ProfileView
     participant C as :Controller
     participant UR as :UserRepository
-    participant DR as :DebtRepository
-    participant IR as :InvestmentRepository
-    participant BR as :BudgetRepository
-    participant DB as :DatabaseManager
 
-    FU ->>+ UI: Select profile and click Load
-    UI ->>+ C: Request user with ID
-    C ->>+ UR: Load user with ID
-    UR ->>+ DB: Get user row
-    DB -->>- UR: Return user row
+    Note over PV,UR: Saved profiles are listed on startup (getProfiles, findAll)
+    FU ->>+ PV: Select a profile, click Continue
+    PV ->>+ C: loadUser(userID)
+    C ->>+ UR: loadFullProfile(userID)
+    Note over UR: Read user, then its debts, investments,<br/>budgets, and budget entries
 
-    alt User found
-        create participant LU as loadedUser:User
-        UR ->> LU: Create user
-
-        UR ->>+ DR: Load debts for user ID
-        DR -->>- UR: Return debts
-        UR ->>+ LU: Add debts to user
-        deactivate LU
-
-        UR ->>+ IR: Load investments for user ID
-        IR -->>- UR: Return investments
-        UR ->>+ LU: Add investments to user
-        deactivate LU
-
-        UR ->>+ BR: Load budgets and entries for user ID
-        BR -->>- UR: Return budgets
-        UR ->>+ LU: Add budgets to user
-        deactivate LU
-
+    alt User not found or database error
+        UR -->> C: Return null or throw error
+        C -->> PV: Throw error
+        PV -->> FU: Show error message
+    else User loaded
+        create participant U as loadedUser:User
+        UR ->> U: Create user, add debts, investments, budgets
         UR -->>- C: Return loadedUser
-        C ->> C: Store loadedUser as currentUser
-        C -->> UI: Return currentUser
-        UI -->> FU: Show profile
-    else User not found or database error
-        UR -->> C: Return error
-        C -->> UI: Return error
-        UI -->> FU: Show error message
+        C ->> C: Store as currentUser
+        C -->>- PV: Profile loaded
+        PV -->> FU: Open dashboard
     end
-    deactivate C
-    deactivate UI
+    deactivate PV

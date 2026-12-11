@@ -4,37 +4,39 @@ title: Project Investment Growth - Class Diagram
 classDiagram
     direction TB
 
-    class InvestmentView {}
+    class InvestmentView {
+        -calculateProjection()
+    }
     class Controller {
-        +projectInvestment(balance, apy, contribution, years)
+        +calculateInvestmentProjectionAsync(balance, apy, contribution, period, useMonths)
+    }
+    class InvestmentProjection {
+        <<record>>
+        balances
+        startingBalance
+        endingBalance
+        totalContributions
+        estimatedEarnings
+        months
     }
     class Validator {
-        +validateInvestmentFields(...)
+        +validateTimePeriod(label, text, unit)
     }
     class Investment {
-        -balance: double
-        -apyDecimal: double
-        -monthlyContribution: double
-        -label: String
-        +growthOverTime(years) ArrayList~Double~
+        +growthOverTime(years)
+        +calculateFinalBalance(years)
+        +calculateTotalContributions(years)
+        +calculateEarnings(years)
     }
     class CompoundInterestCalculator {
-        -principalAmount: double
-        -rate: double
-        -periodicContribution: double
-        -numberOfCompoundsPerYear: int
-        -numberYears: int
-        +getAmountOverTime() double
-        +getBalanceOverTime() ArrayList~Double~
-    }
-    class Limits {
-        +MAX_PROJECTION_YEARS: int
+        +getBalanceOverTime()
     }
 
     InvestmentView --> Controller
-    InvestmentView --> Validator
-    Validator ..> Limits
-    Controller ..> Investment
+    Controller ..> Validator
+    Controller ..> Investment : creates and calls
+    Controller ..> InvestmentProjection : returns
+    InvestmentView ..> InvestmentProjection : displays
     Investment ..> CompoundInterestCalculator : uses
 
 %% Relationships Reference

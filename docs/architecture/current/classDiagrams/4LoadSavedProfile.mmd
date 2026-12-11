@@ -4,76 +4,41 @@ title: Load a Saved Profile - Class Diagram
 classDiagram
     direction TB
 
-    class DashboardView {}
+    class ProfileView {
+        -loadProfile()
+    }
     class Controller {
-        -currentUser: User
+        +getProfiles() List~User~
         +loadUser(userID)
     }
     class UserRepository {
+        +findAll() List~User~
+        +loadFullProfile(userID) User
     }
     class DebtRepository {
+        +findByUserID(userID)
     }
     class InvestmentRepository {
+        +findByUserID(userID)
     }
     class BudgetRepository {
-    }
-    class DatabaseManager {
+        +findByUserID(userID)
     }
     class User {
-        -name: String
-        -listOfDebts: ArrayList~Debt~
-        -listOfInvestments: ArrayList~Investment~
-        -listOfBudgets: ArrayList~Budget~
+        -name
+        -databaseID
         +addDebt(debt)
         +addInvestment(investment)
         +addBudget(budget)
     }
-    class Debt {
-        -balance: double
-        -aprDecimal: double
-        -minimumPayment: double
-        -label: String
-        -databaseID: int
-        +setDatabaseID(id)
-    }
-    class Investment {
-        -balance: double
-        -apyDecimal: double
-        -monthlyContribution: double
-        -label: String
-    }
-    class Budget {
-        -name: String
-        -month: int
-        -year: int
-        -monthlyEntries: ArrayList~BudgetEntry~
-        -databaseID: int
-        +addEntry(entry)
-    }
-    class BudgetEntry {
-        -category: BudgetCategory
-        -amount: double
-    }
 
-    DashboardView --> Controller
-    Controller --> User : currentUser
+    ProfileView --> Controller
     Controller --> UserRepository
+    Controller --> User : currentUser
     UserRepository --> DebtRepository
     UserRepository --> InvestmentRepository
     UserRepository --> BudgetRepository
-    UserRepository ..> User
-    DebtRepository ..> Debt
-    InvestmentRepository ..> Investment
-    BudgetRepository ..> Budget
-    BudgetRepository ..> BudgetEntry
-    UserRepository --> DatabaseManager
-    DebtRepository --> DatabaseManager
-    InvestmentRepository --> DatabaseManager
-    BudgetRepository --> DatabaseManager
-    User "1" *-- "0..*" Debt
-    User "1" *-- "0..*" Investment
-    User "1" *-- "0..*" Budget
-    Budget "1" *-- "0..*" BudgetEntry
+    UserRepository ..> User : creates
 
 %% Relationships Reference
 %% classA --|> classB : Inheritance

@@ -3,29 +3,27 @@ title: Project Investment Growth
 ---
 sequenceDiagram
     actor FU as Tom: Finance User
-    participant UI as :UserInterface
-    participant V as :Validator
+    participant IV as :InvestmentView
     participant C as :Controller
-    participant CIC as :CompoundInterestCalculator
 
-    FU ->>+ UI: Enter starting balance, APY, monthly contribution, and years, click Project Growth
-    UI ->>+ V: Validate investment fields
-    V -->>- UI: Return field errors (if any)
+    FU ->>+ IV: Select investment, enter period and unit, click Calculate
+    IV ->> IV: Check period is a whole number
 
-    alt Any field invalid
-        UI -->> FU: Display error beside each invalid field
-    else All fields valid
-        UI ->>+ C: Request growth projection (balance, APY, contribution, years)
-        create participant I as newInvestment:Investment
-        C ->> I: Create investment (balance, APY, contribution, default label)
-        C ->>+ I: growthOverTime(years)
-        I ->>+ CIC: Calculate balance for each year
-        loop each year up to the requested years
-            CIC ->> CIC: Apply interest and monthly contributions
+    alt Not a whole number
+        IV -->> FU: Show error message
+    else Whole number
+        IV ->>+ C: calculateInvestmentProjectionAsync(balance, APY, contribution, period, unit)
+        Note over C: Run on background thread,<br/>validate fields and period
+        alt Validation fails
+            C -->> IV: onFailure(error)
+            IV -->> FU: Show error message
+        else Valid
+            create participant T as temporary:Investment
+            C ->> T: Create investment (APY converted from percent to decimal)
+            C ->>+ T: growthOverTime, final balance, contributions, earnings
+            T -->>- C: Return balances and totals
+            C -->>- IV: onSuccess(InvestmentProjection)
+            IV -->> FU: Show graph, table, ending balance, contributions, earnings, estimates disclaimer
         end
-        CIC -->>- I: Return yearly balances
-        I -->>- C: Return yearly balances
-        C -->>- UI: Return yearly balances
-        UI -->> FU: Display projected balance by year (graph and table) with estimates disclaimer
     end
-    deactivate UI
+    deactivate IV

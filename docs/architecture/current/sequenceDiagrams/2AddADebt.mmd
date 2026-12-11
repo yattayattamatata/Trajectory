@@ -3,24 +3,32 @@ title: Add a Debt
 ---
 sequenceDiagram
     actor FU as Tom: Finance User
-    participant UI as :UserInterface
+    participant UI as :DebtView
     participant V as :Validator
     participant C as :Controller
+    participant R as :DebtRepository
     participant U as :User
 
-    FU ->>+ UI: Enter debt label, balance, APR, and minimum payment, click Add Debt
-    UI ->>+ V: Validate debt fields
-    V -->>- UI: Return field errors (if any)
+    FU ->>+ UI: Enter name, balance, APR, and payment, click Save
+    UI ->>+ V: Validate each field
+    V -->>- UI: Return error messages (if any)
 
     alt Any field invalid
-        UI -->> FU: Display error beside each invalid field
+        UI -->> FU: Show error beside each invalid field
     else All fields valid
-        UI ->>+ C: Request add debt (label, balance, APR, minimum payment)
-        create participant D as newDebt:Debt
-        C ->> D: Create debt (label, balance, APR, minimum payment)
-        C ->>+ U: addDebt(newDebt)
-        U -->>- C: Confirm debt added
-        C -->>- UI: Confirm debt added
-        UI -->> FU: Show new debt in the debt list
+        UI ->>+ C: createDebt(name, balance, APR, payment)
+        C ->> V: Validate again
+        Note over C: Create Debt, APR converted from percent to decimal
+        C ->>+ R: save(userID, debt)
+        R -->>- C: Debt stored, database ID set
+
+        alt Save failed
+            C -->> UI: Throw error
+            UI -->> FU: Show error message
+        else Save succeeded
+            C ->> U: addDebt(debt)
+            C -->>- UI: Return new debt
+            UI -->> FU: Clear form, show debt in list, "Debt saved."
+        end
     end
     deactivate UI

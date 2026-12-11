@@ -4,31 +4,44 @@ title: Add a Debt - Class Diagram
 classDiagram
     direction TB
 
-    class DebtView {}
-    class Controller {
-        -currentUser: User
-        +createDebt(label, balance, apr, minPayment)
+    class DebtView {
+        -saveDebt()
+    }
+    class DebtForm {
+        +validateFields() boolean
     }
     class Validator {
-        +validateDebtFields(...)
+        +validateName(label, text)
+        +validateMoney(label, text)
+        +validateRate(label, text)
+        +validatePayment(label, text)
+    }
+    class Controller {
+        +createDebt(name, balance, apr, payment) Debt
+    }
+    class DebtRepository {
+        +save(userID, debt)
     }
     class User {
-        -listOfDebts: ArrayList~Debt~
         +addDebt(debt)
     }
     class Debt {
-        -balance: double
-        -aprDecimal: double
-        -minimumPayment: double
-        -label: String
-        -databaseID: int
+        -label
+        -balance
+        -aprDecimal
+        -minimumPayment
+        -databaseID
     }
 
+    DebtView *-- DebtForm
     DebtView --> Controller
-    DebtView --> Validator
+    DebtForm ..> Validator
+    Controller ..> Validator
+    Controller --> DebtRepository
     Controller --> User : currentUser
-    Controller ..> Debt
-    User "1" *-- "0..*" Debt
+    Controller ..> Debt : creates
+    User o-- Debt
+    DebtRepository ..> Debt : stores
 
 %% Relationships Reference
 %% classA --|> classB : Inheritance

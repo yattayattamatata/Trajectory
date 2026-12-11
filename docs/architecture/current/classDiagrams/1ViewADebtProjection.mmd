@@ -2,45 +2,38 @@
 title: View a Debt Projection - Class Diagram
 ---
 classDiagram
-    direction TB
 
-    class DebtView {}
+    class DebtView {
+        +showProjection(debt)
+    }
     class Controller {
-        +projectDebt(debt, payment) DebtPayoffResult
+        +projectDebtAsync(debt, payment)
     }
     class Validator {
-        +validatePayment(...)
+        +validatePayment(label, text)
     }
     class Debt {
-        -balance: double
-        -aprDecimal: double
-        -minimumPayment: double
-        -label: String
-        -databaseID: int
-        +calculateMonthlyInterest() double
-        +projectPayoffTimeline(monthlyPayment) DebtPayoffResult
+        +projectPayoffTimeline(payment)
     }
     class DebtPayoffResult {
-        -isPossible: boolean
-        -monthsToPayoff: int
-        -totalInterestPaid: double
-        -monthlyBalance: ArrayList~Double~
-        +isPossible() boolean
-        +getMonthsToPayoff() int
-        +getTotalInterestPaid() double
-        +getMonthlyBalance() ArrayList~Double~
+        -payoffStatus
+        -monthsToPayoff
+        -totalInterestPaid
+        -monthlyBalance
     }
-    class Limits {
-        +MAX_PROJECTION_YEARS: int
-        +MAX_PROJECTION_MONTHS: int
+    class PayoffStatus {
+        <<enumeration>>
+        PAYABLE
+        PAYMENT_TOO_LOW
+        EXCEEDS_MAXIMUM
     }
 
     DebtView --> Controller
-    DebtView --> Validator
-    Validator ..> Limits
+    Controller ..> Validator
     Controller ..> Debt
-    Debt ..> DebtPayoffResult
-    Debt ..> Limits
+    Debt ..> DebtPayoffResult : creates
+    DebtView ..> DebtPayoffResult : displays
+    DebtPayoffResult *-- PayoffStatus
 
 %% Relationships Reference
 %% classA --|> classB : Inheritance
