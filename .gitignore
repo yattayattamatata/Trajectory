@@ -41,7 +41,3 @@ bin/
 ._*
 .Spotlight-V100
 .Trashes
-
-# Local scratch file, not shared
-src/main/java/com/trajectory/app/BudgetDriver.java
-src/main/java/com/trajectory/app/Driver.java
